@@ -47,7 +47,8 @@ const ORDEN = Object.keys(DIAS);
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const srcset = (src) => (/^img\/[^/]+\.webp$/.test(src) && existsSync(join(BALE, src.replace(/\.webp$/, '-480.webp'))) ? `${src.slice(0, -5)}-480.webp 480w, ${src.slice(0, -5)}-800.webp 800w, ${src} 1200w` : '');
 function img(f, sizes, { w = 1200, h = 1500, lazy = true, cls = '', prioridad = false } = {}) {
-  const ss = srcset(f.src || f.foto);
+  // Foto sin los tamaños 480/800/1200 (p. ej. de una captura): su ancho real («ancho» en el JSON), sin ampliar
+  const ss = f.ancho && /^img\/[^/]+\.webp$/.test(f.src || '') ? `${f.src} ${f.ancho}w` : srcset(f.src || f.foto);
   return `<img src="${esc(f.src || f.foto)}"${ss ? ` srcset="${esc(ss)}" sizes="${esc(sizes)}"` : ''} alt="${esc(f.alt)}" width="${w}" height="${h}"${lazy ? ' loading="lazy"' : ''}${prioridad ? '' : ' decoding="async"'}${prioridad ? ' fetchpriority="high"' : ''}${cls ? ` class="${cls}"` : ''}>`;
 }
 const wa = (texto) => `data-wa="${esc(texto)}"`;

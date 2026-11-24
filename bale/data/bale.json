@@ -25,12 +25,17 @@
       "dias": "Lun · Mié · Jue · Sáb con Marifer",
       "fotos": [
         {
-          "src": "img/hot-barre-barra.webp",
-          "alt": "Alumna con camiseta verde claro apoyada en la barra, con luces de colores en la pared"
+          "src": "img/hot-barre-brazos-barra.webp",
+          "ancho": 384,
+          "alt": "Instructora con los brazos cruzados sobre la barra, frente a cortinas claras"
         },
         {
           "src": "img/hot-barre-luces.webp",
           "alt": "Alumna de espaldas apoyada en la barra durante una clase de Hot Barre, con luces de colores en el espejo"
+        },
+        {
+          "src": "img/hot-barre-barra.webp",
+          "alt": "Alumna con camiseta verde claro apoyada en la barra, con luces de colores en la pared"
         }
       ]
     },
@@ -66,6 +71,11 @@
       "nivel": "Todos los niveles",
       "dias": "Jue con Marifer",
       "fotos": [
+        {
+          "src": "img/barre-flow-aro.webp",
+          "ancho": 448,
+          "alt": "Instructora arrodillada en estocada con un aro de pilates, sobre un mat beige con el logo de balé"
+        },
         {
           "src": "img/barre-arabesque.webp",
           "alt": "Alumna en arabesque apoyada en la barra junto a la pared con la frase You are exactly where you need to be"
