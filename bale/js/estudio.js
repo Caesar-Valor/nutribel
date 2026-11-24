@@ -330,6 +330,7 @@ function montarTabs(){
   vigilarTabs();
   PANELES.forEach(id=>{ $("#p-"+id).hidden=true; });
   $("#cInstW").hidden=YO.rol==="instructora";
+  $("#cEspecial").hidden=!esAdmin();
   $("#icsWrap").hidden=YO.rol!=="instructora";
   $("#cInst").innerHTML=opt("","Todas")+CAT.instructoras.map(i=>opt(i.nombre,i.nombre)).join("");
   abrirTab(t[0][0]);
@@ -413,7 +414,7 @@ function pintarSemana(){
     const head=s.fecha!==dia?`<li class="vday">${esc(fmtDay(s.fecha))}${s.fecha===hoy()?" · hoy":""}</li>`:""; dia=s.fecha;
     const lleno=s.estado==="cancelada"||(s.modo!=="inscripcion"&&s.ocupados>=s.capacidad);
     return head+`<li><button type="button" class="vcls" data-s="${s.id}" aria-pressed="${s.id===cSel}">
-      <span class="t">${esc(h12(s.inicio))}</span><span class="n">${esc(s.clase)}<small>${esc(s.instructora)}${s.etiqueta?` · ${esc(s.etiqueta)}`:""}${s.edad?` · ${esc(s.edad)}`:""}</small></span>
+      <span class="t">${esc(h12(s.inicio))}</span><span class="n">${esc(s.clase)}<small>${s.especial?"Especial · ":""}${esc(s.instructora)}${s.etiqueta?` · ${esc(s.etiqueta)}`:""}${s.edad?` · ${esc(s.edad)}`:""}</small></span>
       <span class="c ${lleno?"full":""}">${esc(cupoTxt(s))}</span></button></li>`;
   }).join("")||`<li class="empty-state">${YO.rol==="instructora"?"No tienes clases esta semana.":"Sin clases esta semana."}</li>`;
 }
@@ -435,10 +436,11 @@ function pintarClase(){
     admin&&a.pago_estado?(p=>`<span class="tagx ${p==="pendiente"||p==="revisar"?"pend":""}">${esc(PAGO[p]||p)}${p==="pendiente"&&a.monto!=null?` ${esc(dinero(a.monto))}`:""}</span>`)(pagoDe(a)):""].join("");
   box.innerHTML=`<h2>${esc(s.clase)}${s.etiqueta||s.edad?` <small>${esc(s.etiqueta||s.edad)}</small>`:""}</h2>
     <p class="meta">${esc(s.fecha_larga)} · ${esc(s.hora)} – ${esc(s.hora_fin)} · ${esc(s.instructora)}${insc?"":` · <b>${alumnas.length} de ${s.capacidad}</b>`}</p>
+    ${sem.especial?`<p class="cupoinfo"><span class="tagx web">Clase especial</span> ${esc(sem.tipo||"")}${admin?` · ${sem.precio!=null?`Precio: ${esc(dinero(sem.precio))}`:"Precio de una clase suelta"}`:""} · ${sem.en_web?"Se muestra en la web":"No se muestra en la web"} · ${sem.cuenta_membresia?"Cuenta para la membresía":"No cuenta para la membresía"}</p>`:""}
     ${cancelada?`<p class="note">Clase cancelada${s.motivo_cancelacion?`: ${esc(s.motivo_cancelacion)}`:""}.</p>`:""}
     ${s.modo==="lugares"?`<div class="sala mini" aria-hidden="true">${salaSVG(s.lugares_ocupados)}</div>`:insc?`<p class="cupoinfo">Inscripción por WhatsApp con formulario; no se reserva por la web ni aquí.</p>`:`<p class="cupoinfo">Cupo por número, sin lugar fijo: ${s.capacidad} máquinas.</p>`}
     ${admin&&!cancelada&&!insc?`<div class="eacc"><button class="bbtn solid sm" type="button" data-a="reservar">Reservar para una clienta</button>
-      <button class="bbtn line sm" type="button" data-a="instructora">Cambiar instructora</button>
+      ${sem.especial?`<button class="bbtn line sm" type="button" data-a="editar-especial">Editar clase especial</button>`:`<button class="bbtn line sm" type="button" data-a="instructora">Cambiar instructora</button>`}
       <button class="bbtn line sm peligro" type="button" data-a="cancelar-clase">Cancelar clase</button></div>`:""}
     ${admin&&cancelada?`<div class="eacc"><button class="bbtn line sm" type="button" data-a="reabrir">Reabrir clase</button></div>`:""}
     <h3>Alumnas (${alumnas.length})</h3>
@@ -486,7 +488,7 @@ async function cambiarPago(id){
   const ok=await pedir({titulo:`Pago de ${a.nombre}`, ok:"Guardar",
     html:`<p>Ahora: <b>${esc(PAGO[actual]||actual)}</b>${a.revisar?` · ${esc(a.revisar)}`:""}</p>
       <fieldset class="opts"><legend>¿Cómo queda esta clase?</legend>
-        ${PAGO_OPC.map(([k,n])=>`<label class="radio"><input type="radio" name="p" value="${k}" ${k===(actual==="revisar"?"membresia":actual)?"checked":""}> ${esc(n)}</label>`).join("")}</fieldset>
+        ${(sinMembresia(CLASE.sem)?PAGO_OPC.filter(([k])=>k!=="membresia"):PAGO_OPC).map(([k,n])=>`<label class="radio"><input type="radio" name="p" value="${k}" ${k===(actual==="revisar"?"membresia":actual)?"checked":""}> ${esc(n)}</label>`).join("")}</fieldset>
       <label class="fld" data-met>¿Cómo pagó?<select name="m">${Object.entries(METODO).map(([k,n])=>opt(k,n)).join("")}</select></label>
       <p class="privacy">«Membresía» solo se guarda si su membresía cubre esta clase (fechas, tipo y clases que le quedan). Ningún cambio le manda mensaje a la clienta.</p>`,
     alAbrir:f=>{ const met=f.querySelector("[data-met]"), upd=()=>{ const c=f.querySelector('[name="p"]:checked'); met.hidden=!c||c.value!=="pagado"; };
@@ -500,7 +502,8 @@ async function cambiarPago(id){
 async function editarReserva(id){
   const s=CLASE.sesion, a=CLASE.alumnas.find(x=>x.reserva_id===id); if(!a) return;
   const barra=s.modo==="lugares", ocup=(s.lugares_ocupados||[]).filter(n=>n!==a.lugar);
-  const otras=SEM.filter(x=>x.id!==s.id&&x.modo!=="inscripcion"&&x.estado!=="cancelada"&&msLV(x.fecha,x.inicio)>Date.now());
+  // §69: una reserva no se pasa a o desde una clase especial (el cobro es distinto)
+  const otras=CLASE.sem.especial?[]:SEM.filter(x=>x.id!==s.id&&!x.especial&&x.modo!=="inscripcion"&&x.estado!=="cancelada"&&msLV(x.fecha,x.inicio)>Date.now());
   const ok=await pedir({titulo:`Editar la reserva de ${a.nombre}`, ok:"Guardar cambios",
     html:`<label class="fld">Nombre en la reserva<input name="nombre" value="${esc(a.nombre_reserva||a.nombre)}" maxlength="80"></label>
       <label class="fld">Correo<input name="correo" type="email" inputmode="email" value="${esc(a.correo||"")}"></label>
@@ -536,11 +539,14 @@ async function cargarSemanaSinMover(){
 async function accionClase(a){
   const s=CLASE.sesion;
   if(a==="cancelar-clase"){
+    const n=CLASE.alumnas.length, confirmar=CLASE.sem.especial&&n>0;   // §69: clase especial con reservas
     const ok=await pedir({titulo:"Cancelar la clase", ok:"Cancelar la clase", no:"Volver", peligro:true,
-      html:`<p><b>${esc(s.clase)}</b>, ${esc(s.fecha_larga)} a las ${esc(s.hora)}. Se cancelan sus ${CLASE.alumnas.length} reservas, sin cargo.</p>
+      html:`<p><b>${esc(s.clase)}</b>, ${esc(s.fecha_larga)} a las ${esc(s.hora)}. Se cancelan sus ${n} reservas, sin cargo.</p>
         <label class="fld">Motivo (queda anotado en la clase)<input name="motivo" maxlength="200" placeholder="Ej.: la instructora está enferma"></label>
+        ${confirmar?`<label class="check"><input type="checkbox" name="seguro"> Sí, cancelar la clase y sus ${n} reservas</label>`:""}
         <p class="privacy">A las alumnas no les llega ningún mensaje: avísales tú (por ejemplo, por el WhatsApp del estudio).</p>`,
-      accion:async f=>{ const r=await hacer("estudio_cancelar_clase",{p_sesion_id:s.id,p_motivo:v(f,"motivo")||null,p_avisar:false},{dlg:true});
+      accion:async f=>{ if(confirmar&&!v(f,"seguro")) return `Tiene ${n} reservas: marca «Sí, cancelar la clase y sus ${n} reservas» para confirmar.`;
+        const r=await hacer("estudio_cancelar_clase",{p_sesion_id:s.id,p_motivo:v(f,"motivo")||null,p_avisar:false},{dlg:true});
         if(!r) return null; if(r.ok===false) return r.mensaje; listo(`Clase cancelada (${r.reservas_canceladas} reservas)`); return true; }});
     if(ok) recargarClase();
   }else if(a==="reabrir"){
@@ -553,11 +559,13 @@ async function accionClase(a){
         <label class="fld">Instructora<select name="inst">${CAT.instructoras.map(i=>opt(i.id,i.nombre_completo||i.nombre,i.nombre===s.instructora)).join("")}</select></label>`,
       accion:async f=>{ const r=await hacer("estudio_editar_sesion",{p_sesion_id:s.id,p_instructora_id:v(f,"inst")},{dlg:true}); if(!r) return null; return r.ok===false?r.mensaje:true; }});
     if(ok){ listo("Instructora cambiada"); recargarClase(); }
-  }else if(a==="reservar") reservarPara();
+  }else if(a==="editar-especial") claseEspecial(s.id);
+  else if(a==="reservar") reservarPara();
 }
 // Reserva hecha por el estudio (por teléfono, en persona): clienta de la lista o nueva
 async function reservarPara(){
-  const s=CLASE.sesion, barra=s.modo==="lugares";
+  const s=CLASE.sesion, barra=s.modo==="lugares", sinMem=sinMembresia(CLASE.sem);
+  const opcPago=sinMem?PAGO_OPC.filter(([k])=>k!=="membresia"):PAGO_OPC;
   let elegida=null, t=null;
   const ok=await pedir({titulo:`Reservar: ${s.clase}, ${s.hora}`, ok:"Reservar",
     html:`<label class="fld">Buscar clienta (nombre o WhatsApp)<input name="q" type="search" autocomplete="off"></label>
@@ -569,7 +577,8 @@ async function reservarPara(){
         <p class="privacy">Si no tiene WhatsApp, marca «No tiene WhatsApp»: el lugar queda apartado igual y, con su correo, le llegan los recordatorios de la clase.</p>
       </details>
       ${barra?`<p class="steph">Lugar</p>${seatsHTML(s.lugares_ocupados)}`:""}
-      <label class="fld">Pago<select name="pago">${PAGO_OPC.map(([k,n])=>opt(k,n,k==="pendiente")).join("")}</select></label>
+      <label class="fld">Pago<select name="pago">${opcPago.map(([k,n])=>opt(k,n,k==="pendiente")).join("")}</select></label>
+      ${sinMem?`<p class="privacy">Clase especial: no cuenta para la membresía, así que también las miembros pagan ${CLASE.sem.precio!=null?`el cover (${esc(dinero(CLASE.sem.precio))})`:"la clase"} aparte. A la clienta no le sale el monto en sus mensajes: queda en Cobros como «Por pagar».</p>`:""}
       <p class="privacy" data-pago-nota hidden></p>
       <label class="check"><input type="checkbox" name="avisar" checked> Avisar a la clienta</label>
       <p class="privacy">Le llega la confirmación a los 30 minutos (si la cancelas o la cambias antes, sale con lo último o no sale): por correo y, si la reserva es después del recordatorio de la noche, un WhatsApp (nunca de noche). Desmárcala al corregir una reserva. Los recordatorios de su clase le llegan igual.</p>`,
@@ -583,6 +592,7 @@ async function reservarPara(){
       },300); });
       // con membresía, «Membresía» de entrada; si no la cubre, la base la deja en «Revisar membresía» (sin cobro)
       ul.addEventListener("change",e=>{ elegida=+e.target.value; const sel=f.querySelector('[name="pago"]'), nota=f.querySelector("[data-pago-nota]");
+        if(sinMem) return;   // §69: el cover se paga aparte
         const mem=!!e.target.dataset.mem; sel.value=mem?"membresia":"pendiente";
         nota.hidden=!mem; nota.textContent=mem?"Tiene membresía: si esta clase no la cubre, queda en «Revisar membresía», sin cobro para ella.":""; });
     },
@@ -599,6 +609,53 @@ async function reservarPara(){
       listo((r.revisar?`Reservado: ${r.reserva.nombre}. Revisar membresía: ${r.revisar}`:`Reservado: ${r.reserva.nombre}, ${r.reserva.lugar_texto}`)+conf+falta); return true;
     }});
   if(ok) recargarClase();
+}
+
+/* ---------- Clase especial (DECISIONES §69): un solo día, fuera del horario semanal ---------- */
+const sinMembresia = s=>!!(s&&s.especial&&!s.cuenta_membresia);
+const semanaDe = f=>Math.floor((Date.parse(f+"T12:00:00")-Date.parse(lunes(0)+"T12:00:00"))/(7*864e5));
+async function claseEspecial(id){
+  let c=null;
+  if(id){ const r=await hacer("estudio_clase_especial",{p_sesion_id:id}); if(!r) return; c=r.clase; }
+  const tipos=(CAT.tipos||[]).filter(t=>t.modo!=="inscripcion");
+  const sala=(CAT.sala&&CAT.sala.filas*CAT.sala.por_fila)||16;
+  const maxDe=tid=>{ const t=tipos.find(x=>x.id===tid)||tipos[0]||{}; return t.modo==="lugares"?sala:(t.capacidad||sala); };
+  const tipo0=c?c.tipo_id:((tipos.find(t=>t.familia==="barre"&&t.modo==="lugares")||tipos[0]||{}).id);
+  const dur=c?c.duracion_min:60, durs=[30,45,50,60,75,90,120,150,180];
+  const conRes=c&&c.reservas>0;
+  const ok=await pedir({titulo:c?"Editar clase especial":"Clase especial", ok:c?"Guardar cambios":"Crear clase",
+    html:`<p class="privacy">Una clase de un solo día, fuera del horario semanal. ${c?"Guardar":"Crearla"} no le avisa a nadie.</p>
+      <label class="fld">Nombre de la clase<input name="titulo" maxlength="80" required value="${esc(c?c.titulo||"":"")}" placeholder="Ej.: Upsss 2000 and Flowers"></label>
+      <div class="two"><label class="fld">Fecha<input type="date" name="fecha" min="${esc(hoy())}" required value="${esc(c?c.fecha:"")}" ${conRes?"disabled":""}></label>
+      <label class="fld">Hora<input type="time" name="inicio" step="300" required value="${esc(c?c.inicio:"18:30")}"></label></div>
+      ${conRes?`<p class="privacy">Tiene ${c.reservas} reservas: el día no se cambia (para otro día, cancela esta clase y crea otra).</p>`:""}
+      <div class="two"><label class="fld">Duración<select name="dur">${(durs.includes(dur)?durs:durs.concat(dur).sort((a,b)=>a-b)).map(m=>opt(String(m),m%60?`${m>=60?Math.floor(m/60)+" h ":""}${m%60} min`:`${m/60} h`,m===dur)).join("")}</select></label>
+      <label class="fld">Instructora<select name="inst">${CAT.instructoras.map(i=>opt(i.id,i.nombre_completo||i.nombre,c?i.id===c.instructora_id:false)).join("")}</select></label></div>
+      <div class="two"><label class="fld">Tipo de clase<select name="tipo">${tipos.map(t=>opt(t.id,`${t.nombre} · ${t.modo==="lugares"?"lugares en la barra":"cupo por número"}`,t.id===tipo0)).join("")}</select></label>
+      <label class="fld">Cupo<input type="number" name="cupo" inputmode="numeric" min="1" max="${maxDe(tipo0)}" required value="${esc(String(c?c.capacidad:maxDe(tipo0)))}"></label></div>
+      <label class="fld">Precio o cover (RD$)<input type="number" name="precio" inputmode="numeric" min="0" step="1" value="${esc(c&&c.precio!=null?String(+c.precio):"")}" placeholder="Vacío: precio de una clase suelta"></label>
+      <label class="check"><input type="checkbox" name="web" ${c&&c.en_web?"checked":""}> Mostrar en la web para reservar</label>
+      <p class="privacy">Apagado, no aparece en la página pública: solo la reservan ustedes con «Reservar para una clienta».</p>
+      <label class="check"><input type="checkbox" name="mem" ${c&&c.cuenta_membresia?"checked":""} ${conRes?"disabled":""}> Cuenta como clase de la membresía</label>
+      <p class="privacy">Sin marcar, el cover se paga aparte, también las miembros. A la clienta no le sale el monto en sus mensajes: queda en Cobros como «Por pagar».</p>`,
+    alAbrir:f=>{
+      const tp=f.querySelector('[name="tipo"]'), cu=f.querySelector('[name="cupo"]');
+      tp.addEventListener("change",()=>{ const m=maxDe(tp.value); cu.max=m; if(!c||+cu.value>m) cu.value=m; });
+    },
+    accion:async f=>{
+      const titulo=v(f,"titulo"), fecha=c&&conRes?c.fecha:v(f,"fecha"), inicio=v(f,"inicio"), cupo=+v(f,"cupo"), pr=v(f,"precio");
+      if(titulo.length<2) return "Escribe el nombre de la clase.";
+      if(!fecha||!inicio) return "Elige la fecha y la hora.";
+      if(!Number.isInteger(cupo)||cupo<1) return "Escribe el cupo.";
+      if(pr!==""&&!(+pr>=0)) return "Revisa el precio.";
+      const args={p_titulo:titulo,p_fecha:fecha,p_inicio:inicio,p_duracion_min:+v(f,"dur"),p_instructora_id:v(f,"inst"),
+        p_tipo_id:v(f,"tipo"),p_capacidad:cupo,p_precio:pr===""?null:+pr,p_en_web:v(f,"web"),p_cuenta_membresia:c&&conRes?c.cuenta_membresia:v(f,"mem")};
+      const r=await hacer(c?"estudio_clase_especial_editar":"estudio_clase_especial_crear",c?{p_sesion_id:c.id,...args}:args,{dlg:true});
+      if(!r) return null; if(r.ok===false) return r.mensaje;
+      listo(c?`Clase especial guardada${r.reservas_precio_nuevo?` · ${r.reservas_precio_nuevo} reservas con el precio nuevo`:""}`:"Clase especial creada");
+      cWeek=semanaDe(fecha); cSel=r.sesion_id; return true;
+    }});
+  if(ok){ abrirTab("clases"); }
 }
 
 /* ---------- Calendario de la instructora (.ics) ---------- */
@@ -2194,6 +2251,7 @@ function eventos(){
     const vf=e.target.closest("[data-ver-ficha]"); if(vf){ abrirTab("clientas"); abrirFicha(+vf.dataset.verFicha); return; }
     const x=e.target.closest("[data-a]"); if(x) accionClase(x.dataset.a);
   });
+  $("#cEspecial").addEventListener("click",()=>claseEspecial());
   $("#icsSemana").addEventListener("click",icsSemana);
   // Clientas
   $("#qCli").addEventListener("input",()=>{ clearTimeout(qT); qT=setTimeout(buscarClientas,300); });

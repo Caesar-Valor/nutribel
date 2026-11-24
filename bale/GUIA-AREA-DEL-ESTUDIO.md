@@ -103,6 +103,17 @@ CardNET no tiene un enlace fijo: cada cobro lo creas tú con el monto, y CardNET
 
 En la clase, **Cancelar clase** → escribe el motivo (sale en el aviso) y deja marcado **Avisar a las alumnas**. Se cancelan todas sus reservas **sin cargo**. Si fue un error, **Reabrir clase** (las reservas no vuelven solas). Para una suplencia de un solo día, **Cambiar instructora**.
 
+## Clase especial (un solo día, fuera del horario)
+
+En **Clases**, botón **Clase especial** (Marifer y Brittany): nombre, fecha, hora, duración, instructora, tipo de clase (Barre lleva lugares en la barra; Reformer, cupo por número), cupo y precio o cover (vacío = precio de una clase suelta). Crearla **no le avisa a nadie**.
+
+- **Mostrar en la web para reservar:** apagado de entrada. Así no aparece en la página pública y solo la reservan ustedes con **Reservar para una clienta**.
+- **Cuenta como clase de la membresía:** apagado de entrada. Así el cover se paga aparte, también las miembros: la reserva queda **Por pagar** con el cover y sale en Cobros. A la clienta no le sale el monto en sus mensajes.
+- Sale en el día como cualquier clase, con «Especial»: lista, asistencia, pago y recordatorios de siempre (desde las 4:00 pm, el de las 8:00 am de ese día; antes, el de las 8:00 pm del día anterior).
+- **Editar clase especial:** nombre, hora, cupo, precio… Con reservas no se cambia el día (cancela y crea otra) y el cupo no baja de lo reservado. Si cambias el precio, las reservas por pagar llevan el nuevo.
+- **Cancelar clase:** si tiene reservas, pide que lo confirmes. Se cancelan sin cargo y **no se le avisa a nadie**: avísales tú.
+- Una reserva no se pasa de una clase normal a una especial (ni al revés): cancélala sin cargo y resérvala de nuevo.
+
 ## Cuando lleguen los datos del banco
 
 **Ajustes → Pago**: escribe los datos de la transferencia y pulsa **Guardar**. Desde ese momento salen en la confirmación de cada reserva por pagar. (La tarjeta va por cobro: mira "Pagos con tarjeta" arriba.)
