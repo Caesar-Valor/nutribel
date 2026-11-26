@@ -43,8 +43,13 @@ En la lista de alumnas, **Cancelar** → elige el cargo: **Automático** (si es 
 
 ## Asignar el lugar fijo de una miembro (al empezar el mes)
 
-1. **Clientas** → arriba, **Vencen esta semana**: pulsa **Renovar** en cada miembro. Crea la membresía del mes siguiente con el mismo plan **y los mismos lugares fijos**. Pon el pago si ya lo tienes.
+1. **Clientas** → arriba, **Vencen esta semana**: pulsa **Renovar** en cada miembro. Crea la membresía del mes siguiente con el mismo plan **y los mismos lugares fijos** (casilla **Copiar sus lugares fijos**, marcada). Empieza el día después de que termina la anterior; puedes cambiar la fecha. Pon el pago si ya lo tienes. No se le avisa a la clienta.
 2. Miembro nueva: busca su ficha (o **Nueva clienta**) → **Nueva membresía** → plan, fechas, precio y pago → en la membresía, **Agregar lugar fijo** → elige la clase y su lugar en la sala.
+3. **Si ya tenía membresía** (vigente o vencida hace 30 días o menos), **Nueva membresía** te ofrece primero **Renovar su membresía**: úsalo siempre que sea el mismo plan, así sus clases fijas siguen reservándose solas. «Una membresía nueva, aparte» es solo para otro plan (sus lugares fijos no se copian: los eliges después).
+
+**Fijos que se quedan sin reserva** (en Control de membresías y arriba en Clases): las miembros con lugar fijo cuya membresía vence en 7 días o venció hace 30 días o menos, y no está renovada. Al vencer, sus clases fijas **ya no se reservan solas** y no les llega el recordatorio. Cada una dice desde qué clase se queda sin reserva. Si ya renovó y pagó, pulsa **Renovar**: no hace falta reservarla a mano. Las clases que ya le reservaste a mano no se repiten.
+
+Al **Reservar para una clienta**, si su membresía venció antes de esa clase te sale el aviso con **Renovar ahora**.
 4. Si en alguna fecha ese lugar ya estaba reservado por otra persona, te sale la lista para que decidas (cambiar la reserva o reservarle a mano).
 
 3. Más rápido, desde la clase: en **Clases**, abre la clase donde ya la agendaste y, en su fila, pulsa **Dejar fijo**. Queda fija en esa clase y ese lugar mientras dure su membresía. Si todavía no tiene membresía, te lo dice y te lleva a su ficha (**Ficha**, en la misma fila) para registrarla primero.

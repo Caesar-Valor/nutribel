@@ -380,7 +380,7 @@ function abrirTab(id){
   document.querySelectorAll('#tabs [role="tab"]').forEach(b=>{ const on=b.id==="t-"+id; b.setAttribute("aria-selected",on); b.tabIndex=on?0:-1; });
   verTabActiva();
   PANELES.forEach(x=>{ $("#p-"+x).hidden=x!==id; });
-  ({clases:cargarSemana, asistencia:cargarAsistencia, clientas:abrirClientas, cobros:cargarCobros, avisos:cargarAvisos, mensajes:cargarMensajes, comunidad:cargarComunidad, foro:cargarForo, resenas:cargarResenas, ninas:cargarNinas, ingresos:cargarIngresos, ajustes:cargarAjustes, exportar:()=>{}})[id]();
+  ({clases:()=>{ cargarSemana(); cargarSinReserva(); }, asistencia:cargarAsistencia, clientas:abrirClientas, cobros:cargarCobros, avisos:cargarAvisos, mensajes:cargarMensajes, comunidad:cargarComunidad, foro:cargarForo, resenas:cargarResenas, ninas:cargarNinas, ingresos:cargarIngresos, ajustes:cargarAjustes, exportar:()=>{}})[id]();
   if(id!=="cobros"&&YO&&YO.rol!=="instructora"){ contarEnlaces(); contarTransf(); }
 }
 
@@ -580,6 +580,7 @@ async function reservarPara(){
       <label class="fld">Pago<select name="pago">${opcPago.map(([k,n])=>opt(k,n,k==="pendiente")).join("")}</select></label>
       ${sinMem?`<p class="privacy">Clase especial: no cuenta para la membresía, así que también las miembros pagan ${CLASE.sem.precio!=null?`el cover (${esc(dinero(CLASE.sem.precio))})`:"la clase"} aparte. A la clienta no le sale el monto en sus mensajes: queda en Cobros como «Por pagar».</p>`:""}
       <p class="privacy" data-pago-nota hidden></p>
+      <p class="note" data-aviso-mem role="status" hidden></p>
       <label class="check"><input type="checkbox" name="avisar" checked> Avisar a la clienta</label>
       <p class="privacy">Le llega la confirmación a los 30 minutos (si la cancelas o la cambias antes, sale con lo último o no sale): por correo y, si la reserva es después del recordatorio de la noche, un WhatsApp (nunca de noche). Desmárcala al corregir una reserva. Los recordatorios de su clase le llegan igual.</p>`,
     alAbrir:f=>{
@@ -588,9 +589,21 @@ async function reservarPara(){
       q.addEventListener("input",()=>{ clearTimeout(t); t=setTimeout(async()=>{
         const txt=q.value.trim(); if(txt.length<2){ ul.innerHTML=""; return; }
         const r=await hacer("estudio_clientas",{p_buscar:txt,p_limite:8}); if(!r) return;
-        ul.innerHTML=r.clientas.map(c=>`<li><label class="radio"><input type="radio" name="cli" value="${c.id}" data-mem="${c.membresia?1:""}"> ${esc(c.nombre)} <small>${esc(c.telefono||c.correo||"Sin WhatsApp")}${c.membresia?` · ${esc(c.membresia)}`:""}</small></label></li>`).join("")||`<li class="privacy">Sin resultados: usa «O una clienta nueva».</li>`;
+        ul.innerHTML=r.clientas.map(c=>`<li><label class="radio"><input type="radio" name="cli" value="${c.id}" data-mem="${c.membresia?1:""}" data-nombre="${esc(c.nombre)}"> ${esc(c.nombre)} <small>${esc(c.telefono||c.correo||"Sin WhatsApp")}${c.membresia?` · ${esc(c.membresia)}`:""}</small></label></li>`).join("")||`<li class="privacy">Sin resultados: usa «O una clienta nueva».</li>`;
       },300); });
       // con membresía, «Membresía» de entrada; si no la cubre, la base la deja en «Revisar membresía» (sin cobro)
+      // §70: si su membresía venció (o vence) antes de esta clase, se dice aquí, con «Renovar ahora»
+      const avm=f.querySelector("[data-aviso-mem]");
+      avm.addEventListener("click",e=>{ const b=e.target.closest("[data-renovar-aqui]"); if(!b) return;
+        const d=b.dataset; if(cerrarDlg) cerrarDlg(false);
+        setTimeout(()=>renovar(d.renovarAqui,d.hasta,d.nombre,{alTerminar:recargarClase}),0); });
+      ul.addEventListener("change",async e=>{ if(e.target.name!=="cli") return;
+        const id=+e.target.value, nombre=e.target.dataset.nombre||""; avm.hidden=true;
+        const r=await hacer("estudio_aviso_membresia",{p_clienta_id:id,p_sesion_id:s.id});
+        if(elegida!==id||!r||!r.vencida) return;
+        avm.innerHTML=`<b>Su membresía${r.plan?` ${esc(r.plan)}`:""} ${r.ya_vencio?"venció":"termina"} el ${esc(fmtCorta(r.hasta))}</b>, antes de esta clase${r.fijos?`, y con ella ${r.fijos===1?"su lugar fijo":"sus lugares fijos"}`:""}. Si ya renovó, renuévala primero: así sus clases fijas se reservan solas y no hay que reservarlas a mano.
+          <button class="bbtn line sm" type="button" data-renovar-aqui="${r.membresia_id}" data-hasta="${esc(r.hasta)}" data-nombre="${esc(nombre)}">Renovar ahora</button>`;
+        avm.hidden=false; });
       ul.addEventListener("change",e=>{ elegida=+e.target.value; const sel=f.querySelector('[name="pago"]'), nota=f.querySelector("[data-pago-nota]");
         if(sinMem) return;   // §69: el cover se paga aparte
         const mem=!!e.target.dataset.mem; sel.value=mem?"membresia":"pendiente";
@@ -676,7 +689,7 @@ async function icsSemana(){
    CLIENTAS
    ========================================================= */
 let qT=null, CLI=null;
-async function abrirClientas(){ cargarControl(); cargarVencen(); buscarClientas(); }
+async function abrirClientas(){ cargarControl(); cargarVencen(); cargarSinReserva(); buscarClientas(); }
 
 /* ---------- Control de membresías (el Excel de Brittany) ---------- */
 const EST_MEM = {activa:"Activa", renueva_pronto:"Renueva pronto", vencida:"Vencida"};
@@ -699,6 +712,7 @@ function pintarControl(){
       <li><b>${+c.activas||0}</b><span>membresías activas</span></li>
       <li class="${c.renuevan?"ojo":""}"><b>${+c.renuevan||0}</b><span>renuevan en ${r.dias} días</span></li>
       <li><b>${+c.vencidas||0}</b><span>vencidas</span></li></ul>
+    <div id="ctrlSinRes">${sinReservaHTML()}</div>
     <div class="filtros">${sel("estado","Estado",Object.entries(EST_MEM))}${sel("plan","Plan",planesUsados)}${sel("clase","Clase fija",clases.map(h=>[h,claseTxt(h)]))}</div>
     ${L.length?`<div class="tablewrap"><table class="vtable ctrl"><caption class="sr-only">Membresías (${L.length})</caption><thead><tr>
       <th scope="col">Nombre</th><th scope="col">Clase fija y lugar</th><th scope="col">Correo</th><th scope="col">Teléfono</th><th scope="col">Plan</th>
@@ -949,6 +963,9 @@ function camposPago(f){
 }
 async function membresia(id){
   const m=id==="nueva"?null:CLI.membresias.find(x=>x.id===+id);
+  // §70: si tiene una membresía anterior (vigente, por vencer o vencida hace 30 días o menos), se ofrece renovarla
+  if(!m){ const prev=membresiaParaRenovar();
+    if(prev){ const r=await renovar(prev.id,prev.hasta,CLI.clienta.nombre,{desdeNueva:true}); if(r!=="nueva") return; } }
   const desde=m?m.desde:hoy(), P=planes();
   let nueva=null, rango=null;
   const ok=await pedir({titulo:m?"Editar membresía":"Nueva membresía", ok:m?"Guardar":"Guardar y elegir sus clases fijas",
@@ -983,24 +1000,104 @@ function conflictos(fj,noCopiados){
     html:`${c.length?`<p>No se pudo guardar el lugar en estas fechas; resérvalas a mano o cambia la reserva que ya existía:</p><ul class="lista">${c.map(x=>`<li>${esc(fmtDay(x.fecha))}${x.lugar?` · lugar ${x.lugar}`:""}: ${esc(M[x.motivo]||x.motivo)}</li>`).join("")}</ul>`:""}
       ${n.length?`<p>Estos lugares fijos no se copiaron porque otra miembro ya los tiene:</p><ul class="lista">${n.map(x=>`<li>${esc(x.horario_id)} · lugar ${x.lugar}</li>`).join("")}</ul>`:""}`}),50);
 }
-async function renovar(id,hasta,nombre){
-  const desde=sumar(hasta,1);
-  let res=null, rango=null;
-  const ok=await pedir({titulo:`Renovar: ${nombre}`, ok:"Renovar",
-    html:`<p>Nueva membresía con el mismo plan y los mismos lugares fijos.</p>
+/* Renovar (DECISIONES §70): mismo plan, empieza al día siguiente del fin de la anterior (se puede cambiar) y, con la
+   casilla marcada, copia sus lugares fijos: sus clases se reservan desde hoy, sin repetir las que ya tiene. No se le
+   avisa (§52). op: {desdeNueva} desde «Nueva membresía» (ofrece «Membresía nueva, aparte»: devuelve "nueva"),
+   {alTerminar} lo que se recarga después (Clases). Lo que se sabe de la membresía sale de infoRenovar. */
+function infoRenovar(id){
+  id=+id;
+  const m=((CLI&&CLI.membresias)||[]).find(x=>x.id===id);
+  if(m) return {clienta_id:CLI.clienta.id, plan:`${m.plan}${m.detalle?` · ${m.detalle}`:""}`, precio:m.precio,
+    fijos:(m.fijos||[]).filter(f=>f.hasta>=m.hasta).map(f=>`${DIAS[f.dia_semana-1]} ${h12(f.inicio)} · ${f.clase}${f.lugar?`, lugar ${f.lugar}`:modoDe(f.horario_id)==="lugares"?", lugar por asignar":""}`)};
+  const s=SINRES.find(x=>x.membresia_id===id);
+  if(s) return {clienta_id:s.clienta_id, plan:`${s.plan}${s.detalle?` · ${s.detalle}`:""}`, fijos:s.fijos.map(fijoSinResTxt)};
+  const w=VENCEN.find(x=>x.membresia_id===id);
+  if(w) return {clienta_id:w.clienta_id, plan:`${w.plan}${w.detalle?` · ${w.detalle}`:""}`, fijos:w.fijos||0};
+  return {fijos:null};
+}
+async function renovar(id,hasta,nombre,op={}){
+  const desde=sumar(hasta,1), info=infoRenovar(id), F=info.fijos;
+  const nF=Array.isArray(F)?F.length:F, vencio=hasta<hoy();
+  let res=null, rango=null, que="renovar";
+  const ok=await pedir({titulo:op.desdeNueva?`Membresía de ${nombre}`:`Renovar: ${nombre}`, ok:"Renovar",
+    html:`${op.desdeNueva?`<p class="note">Tiene una membresía${info.plan?` ${esc(info.plan)}`:""} que ${vencio?"venció":"termina"} el <b>${esc(fmtCorta(hasta))}</b>${nF?` con ${nF===1?"un lugar fijo":`${nF} lugares fijos`}`:""}. Si es la misma membresía otra vez, renuévala: así sus clases fijas siguen reservándose solas.</p>
+      <fieldset class="opts"><legend>¿Qué quieres registrar?</legend>
+        <label class="radio"><input type="radio" name="que" value="renovar" checked> Renovar su membresía (el mismo plan)</label>
+        <label class="radio"><input type="radio" name="que" value="nueva"> Una membresía nueva, aparte (otro plan; sus lugares fijos no se copian)</label></fieldset>`:""}
+      <div data-ren>
+      ${op.desdeNueva?"":`<p>Nueva membresía con el mismo plan${info.plan?` (${esc(info.plan)})`:""}.</p>`}
       <div class="two"><label class="fld">Desde<input type="date" name="desde" value="${esc(desde)}"></label>
       <label class="fld">Hasta<input type="date" name="hasta" value="${esc(finDeMes(desde))}"></label></div>
+      <p class="privacy" data-desde-nota hidden>Empieza antes de hoy: sus clases fijas se reservan desde hoy.</p>
       <label class="fld">Precio RD$ (vacío = el del plan)<input type="number" name="precio" min="0" step="50" inputmode="numeric"></label>
-      <div class="two">${pagoSelect()}</div>`,
+      <div class="two">${pagoSelect()}</div>
+      ${nF===0?`<p class="privacy">Su membresía no tiene lugares fijos: después de renovar puedes elegirlos.</p>`:`<label class="check"><input type="checkbox" name="copiar" checked> Copiar sus lugares fijos</label>
+      ${Array.isArray(F)&&F.length?`<ul class="lista" data-copiar-lista>${F.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:""}
+      <p class="privacy">Sus clases fijas se reservan solas hasta el fin de la membresía nueva; las que ya tiene reservadas no se repiten. Sin marcar, los eliges después. No se le avisa a la clienta.</p>`}
+      </div>`,
+    alAbrir:f=>{
+      const d=f.querySelector('[name="desde"]'), nota=f.querySelector("[data-desde-nota]"), ren=f.querySelector("[data-ren]");
+      const upd=()=>{ nota.hidden=!(d.value&&d.value<hoy()); };
+      d.addEventListener("change",()=>{ upd(); if(d.value) f.querySelector('[name="hasta"]').value=finDeMes(d.value); }); upd();
+      f.querySelectorAll('[name="que"]').forEach(r=>r.addEventListener("change",()=>{ que=f.querySelector('[name="que"]:checked').value;
+        ren.hidden=que!=="renovar"; $("#dlgOk").textContent=que==="renovar"?"Renovar":"Continuar"; }));
+    },
     accion:async f=>{
+      if(que==="nueva") return true;
+      if(!v(f,"desde")||!v(f,"hasta")||v(f,"hasta")<v(f,"desde")) return "Revisa las fechas: «hasta» no puede ser antes de «desde».";
+      const copiar=nF===0?true:v(f,"copiar");
       const r=await hacer("estudio_renovar_membresia",{p_id:+id,p_desde:v(f,"desde"),p_hasta:v(f,"hasta"),p_precio:v(f,"precio")===""?null:+v(f,"precio"),
-        p_pago_estado:v(f,"pago"),p_pago_metodo:v(f,"metodo")||null},{dlg:true});
+        p_pago_estado:v(f,"pago"),p_pago_metodo:v(f,"metodo")||null,p_copiar_fijos:copiar},{dlg:true});
       if(!r) return null; if(r.ok===false) return r.mensaje; res=r; rango={desde:v(f,"desde"),hasta:v(f,"hasta")}; return true; }});
-  if(!ok) return;
-  listo("Membresía renovada");
-  // Los fijos que no se pudieron copiar dejan clases por elegir: se ofrecen aquí mismo (§55)
-  if(CLI&&res.membresia_id) await elegirFijos(res.membresia_id,rango);
-  conflictos(res.fijos,res.fijos_no_copiados); cargarVencen(); if(CLI) abrirFicha(CLI.clienta.id);
+  if(!ok) return false;
+  if(que==="nueva") return "nueva";
+  listo(res.fijos_copiados?`Membresía renovada · ${res.fijos_copiados} ${res.fijos_copiados===1?"lugar fijo copiado":"lugares fijos copiados"}`:"Membresía renovada");
+  // Los fijos que no se copiaron dejan clases por elegir: se ofrecen aquí mismo (§55), si es la ficha abierta
+  const suFicha=CLI&&CLI.clienta&&(info.clienta_id==null||CLI.clienta.id===info.clienta_id);
+  if(suFicha&&res.membresia_id) await elegirFijos(res.membresia_id,rango);
+  conflictos(res.fijos,res.fijos_no_copiados); cargarVencen(); cargarSinReserva();
+  if(suFicha) abrirFicha(CLI.clienta.id);
+  if(op.alTerminar) op.alTerminar();
+  return true;
+}
+// §70: la membresía que se puede renovar desde «Nueva membresía»: la última (no cancelada) que termina hoy o
+// después, o que venció hace 30 días o menos
+function membresiaParaRenovar(){
+  const lim=sumar(hoy(),-30);
+  return ((CLI&&CLI.membresias)||[]).filter(m=>m.estado==="activa"&&m.hasta>=lim)
+    .sort((a,b)=>b.hasta.localeCompare(a.hasta)||b.id-a.id)[0]||null;
+}
+
+/* ---------- Fijos que se quedan sin reserva (DECISIONES §70) ----------
+   Membresías con lugar fijo que vencen en 7 días o menos, o vencieron hace 30 o menos, sin renovar: al vencer,
+   sus clases fijas ya no se reservan solas. En Control de membresías y arriba en Clases (dueña y asistente). */
+let SINRES=[];
+const fijoSinResTxt = x=>{ const c=x.clase||x.horario_id; return `${c.charAt(0).toUpperCase()}${c.slice(1)}${x.lugar?`, lugar ${x.lugar}`:modoDe(x.horario_id)==="lugares"?", lugar por asignar":""}`; };
+async function cargarSinReserva(){
+  if(!esAdmin()) return;
+  const r=await hacer("estudio_fijos_sin_reserva",{p_dias:7,p_vencidas:30}); if(!r) return;
+  SINRES=r.membresias||[]; pintarSinReserva();
+}
+function sinReservaLista(){
+  return `<ul class="pays sinres">${SINRES.map(x=>`<li><div><b>${esc(x.nombre)}</b>
+      <small>${esc(x.plan)}${x.detalle?` · ${esc(x.detalle)}`:""} · <span class="${x.vencida?"pend":""}">${x.vencida?"venció":"vence"} el ${esc(fmtCorta(x.hasta))}</span></small>
+      ${(x.fijos||[]).map(f=>`<small>${esc(fijoSinResTxt(f))} · ${f.primera_sin_reserva?`sin reserva desde el <b>${esc(fmtDay(f.primera_sin_reserva))}</b>`:"sin clases próximas"}</small>`).join("")}</div>
+    <div class="eacc"><button class="bbtn solid sm" type="button" data-renovar="${x.membresia_id}" data-hasta="${esc(x.hasta)}" data-nombre="${esc(x.nombre)}">Renovar</button>
+      <button class="bbtn line sm" type="button" data-ficha="${x.clienta_id}" data-ver-ficha="${x.clienta_id}">Ver ficha</button></div></li>`).join("")}</ul>`;
+}
+const SINRES_TXT = "Membresías con lugar fijo que vencen en 7 días o menos, o que vencieron hace 30 días o menos, sin renovar. Al vencer, sus clases fijas ya no se reservan solas. Si renovó, usa «Renovar»: sus lugares fijos siguen y no se le avisa.";
+function sinReservaHTML(){
+  return `<section class="sinres-box" aria-labelledby="sinResT"><h3 id="sinResT">Fijos que se quedan sin reserva${SINRES.length?` (${SINRES.length})`:""}</h3>
+    ${SINRES.length?`<p class="privacy">${SINRES_TXT}</p>${sinReservaLista()}`:`<p class="privacy">Ninguna miembro se queda sin reserva de su clase fija.</p>`}</section>`;
+}
+function pintarSinReserva(){
+  const c=$("#ctrlSinRes"); if(c) c.innerHTML=sinReservaHTML();
+  const b=$("#cSinRes"); if(!b) return;
+  b.hidden=!SINRES.length;
+  if(!SINRES.length){ b.innerHTML=""; return; }
+  const abierto=!!b.querySelector("details[open]");
+  b.innerHTML=`<details${abierto?" open":""}><summary><b>${SINRES.length} ${SINRES.length===1?"miembro se queda":"miembros se quedan"} sin reserva de su clase fija</b> <span class="privacy">Ver y renovar</span></summary>
+    <p class="privacy">${SINRES_TXT}</p>${sinReservaLista()}</details>`;
 }
 // op (al registrar o renovar la membresía): {titulo, no, intro, enFlujo}. Devuelve lo guardado o null.
 // Sus lugares fijos (de cualquier membresía activa) que se cruzan con las fechas de esta membresía, por clase:
@@ -2252,6 +2349,11 @@ function eventos(){
     const x=e.target.closest("[data-a]"); if(x) accionClase(x.dataset.a);
   });
   $("#cEspecial").addEventListener("click",()=>claseEspecial());
+  // §70: «Fijos que se quedan sin reserva», arriba en Clases
+  $("#cSinRes").addEventListener("click",e=>{
+    const rn=e.target.closest("[data-renovar]"); if(rn){ renovar(rn.dataset.renovar,rn.dataset.hasta,rn.dataset.nombre,{alTerminar:recargarClase}); return; }
+    const vf=e.target.closest("[data-ver-ficha]"); if(vf){ abrirTab("clientas"); abrirFicha(+vf.dataset.verFicha); }
+  });
   $("#icsSemana").addEventListener("click",icsSemana);
   // Clientas
   $("#qCli").addEventListener("input",()=>{ clearTimeout(qT); qT=setTimeout(buscarClientas,300); });
