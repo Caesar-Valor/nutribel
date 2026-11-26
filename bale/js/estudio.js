@@ -322,7 +322,7 @@ function montarTabs(){
   // 13/11/2026: «Reseñas» (solo la dueña) y «Ballet niñas» (la dueña y la instructora asignada), si están encendidas
   // 15/11/2026: «Asistencia» para todos (la instructora ve solo sus clases; DECISIONES §55)
   const t=YO.rol==="instructora" ? [["clases","Mis clases"],["asistencia","Asistencia"]].concat(YO.ninas?[["ninas","Ballet niñas"]]:[])
-    : [["clases","Clases"],["asistencia","Asistencia"],["clientas","Clientas"],["cobros","Cobros"],["avisos","Avisos"]].concat(YO.mensajes?[["mensajes","Mensajes"]]:[]).concat(conComunidad()?[["comunidad","Comunidad"]]:[])
+    : [["clases","Clases"],["asistencia","Asistencia"],["clientas","Clientas"],["cobros","Cobros"],["pagos","Pagos"],["avisos","Avisos"]].concat(YO.mensajes?[["mensajes","Mensajes"]]:[]).concat(conComunidad()?[["comunidad","Comunidad"]]:[])
       .concat(YO.foro?[["foro","Conversación"]]:[]).concat(YO.resenas?[["resenas","Reseñas"]]:[]).concat(YO.ninas?[["ninas","Ballet niñas"]]:[])
       .concat(esDuena()?[["ingresos","Ingresos"],["ajustes","Ajustes"],["exportar","Exportar"]]:[]);
   $("#tabs").innerHTML=t.map(([id,n],i)=>`<button role="tab" type="button" id="t-${id}" aria-controls="p-${id}" aria-selected="${i===0}" tabindex="${i?-1:0}">${n}${id==="cobros"?' <span class="tcnt" id="cntEnlaces" hidden></span>':""}</button>`).join("");
@@ -336,7 +336,7 @@ function montarTabs(){
   abrirTab(t[0][0]);
 }
 // Contador de Cobros: enlaces de tarjeta por enviar + transferencias por confirmar
-const PANELES = ["clases","asistencia","clientas","cobros","avisos","mensajes","comunidad","foro","resenas","ninas","ingresos","ajustes","exportar"];
+const PANELES = ["clases","asistencia","clientas","cobros","pagos","avisos","mensajes","comunidad","foro","resenas","ninas","ingresos","ajustes","exportar"];
 let CNT={enlaces:0,transf:0};
 function pintarContador(){
   const b=$("#cntEnlaces"); if(!b) return;
@@ -380,7 +380,7 @@ function abrirTab(id){
   document.querySelectorAll('#tabs [role="tab"]').forEach(b=>{ const on=b.id==="t-"+id; b.setAttribute("aria-selected",on); b.tabIndex=on?0:-1; });
   verTabActiva();
   PANELES.forEach(x=>{ $("#p-"+x).hidden=x!==id; });
-  ({clases:()=>{ cargarSemana(); cargarSinReserva(); }, asistencia:cargarAsistencia, clientas:abrirClientas, cobros:cargarCobros, avisos:cargarAvisos, mensajes:cargarMensajes, comunidad:cargarComunidad, foro:cargarForo, resenas:cargarResenas, ninas:cargarNinas, ingresos:cargarIngresos, ajustes:cargarAjustes, exportar:()=>{}})[id]();
+  ({clases:()=>{ cargarSemana(); cargarSinReserva(); }, asistencia:cargarAsistencia, clientas:abrirClientas, cobros:cargarCobros, pagos:abrirPagos, avisos:cargarAvisos, mensajes:cargarMensajes, comunidad:cargarComunidad, foro:cargarForo, resenas:cargarResenas, ninas:cargarNinas, ingresos:cargarIngresos, ajustes:cargarAjustes, exportar:()=>{}})[id]();
   if(id!=="cobros"&&YO&&YO.rol!=="instructora"){ contarEnlaces(); contarTransf(); }
 }
 
@@ -489,13 +489,14 @@ async function cambiarPago(id){
     html:`<p>Ahora: <b>${esc(PAGO[actual]||actual)}</b>${a.revisar?` · ${esc(a.revisar)}`:""}</p>
       <fieldset class="opts"><legend>¿Cómo queda esta clase?</legend>
         ${(sinMembresia(CLASE.sem)?PAGO_OPC.filter(([k])=>k!=="membresia"):PAGO_OPC).map(([k,n])=>`<label class="radio"><input type="radio" name="p" value="${k}" ${k===(actual==="revisar"?"membresia":actual)?"checked":""}> ${esc(n)}</label>`).join("")}</fieldset>
-      <label class="fld" data-met>¿Cómo pagó?<select name="m">${Object.entries(METODO).map(([k,n])=>opt(k,n)).join("")}</select></label>
+      <div data-met>${pagoRapidoHTML({metodo:a.pago_metodo})}</div>
       <p class="privacy">«Membresía» solo se guarda si su membresía cubre esta clase (fechas, tipo y clases que le quedan). Ningún cambio le manda mensaje a la clienta.</p>`,
     alAbrir:f=>{ const met=f.querySelector("[data-met]"), upd=()=>{ const c=f.querySelector('[name="p"]:checked'); met.hidden=!c||c.value!=="pagado"; };
-      f.addEventListener("change",upd); upd(); },
+      f.addEventListener("change",upd); upd(); activarPagoRapido(f); },
     accion:async f=>{ const c=f.querySelector('[name="p"]:checked'); if(!c) return "Elige cómo queda la clase."; const p=c.value;
-      const r=await hacer("estudio_pago",{p_reserva_id:id,p_pago_estado:p,p_metodo:p==="pagado"?v(f,"m"):null},{dlg:true});
-      if(!r) return null; return r.ok===false?r.mensaje:true; }});
+      const pg=p==="pagado"?leerPagoRapido(f):{p_metodo:null}; if(typeof pg==="string") return pg;
+      const r=await hacer("estudio_pago",{p_reserva_id:id,p_pago_estado:p,...pg},{dlg:true});
+      if(!r) return null; if(r.ok===false) return r.mensaje; if(pg.p_metodo) recordarForma(pg.p_metodo); return true; }});
   if(ok){ listo("Pago guardado"); recargarClase(); }
 }
 // Corregir la reserva sin cancelarla: nombre, correo (y la ficha), lugar u otra clase
@@ -578,13 +579,18 @@ async function reservarPara(){
       </details>
       ${barra?`<p class="steph">Lugar</p>${seatsHTML(s.lugares_ocupados)}`:""}
       <label class="fld">Pago<select name="pago">${opcPago.map(([k,n])=>opt(k,n,k==="pendiente")).join("")}</select></label>
+      <div data-ya-pago hidden>${pagoRapidoHTML()}</div>
       ${sinMem?`<p class="privacy">Clase especial: no cuenta para la membresía, así que también las miembros pagan ${CLASE.sem.precio!=null?`el cover (${esc(dinero(CLASE.sem.precio))})`:"la clase"} aparte. A la clienta no le sale el monto en sus mensajes: queda en Cobros como «Por pagar».</p>`:""}
       <p class="privacy" data-pago-nota hidden></p>
       <p class="note" data-aviso-mem role="status" hidden></p>
       <label class="check"><input type="checkbox" name="avisar" checked> Avisar a la clienta</label>
       <p class="privacy">Le llega la confirmación a los 30 minutos (si la cancelas o la cambias antes, sale con lo último o no sale): por correo y, si la reserva es después del recordatorio de la noche, un WhatsApp (nunca de noche). Desmárcala al corregir una reserva. Los recordatorios de su clase le llegan igual.</p>`,
     alAbrir:f=>{
-      activarSeats(f); waActivar(f);
+      activarSeats(f); waActivar(f); activarPagoRapido(f);
+      // §71: con «Ya pagó», la forma de pago (la última usada), la fecha (hoy) y el banco si es transferencia
+      const selPago=f.querySelector('[name="pago"]'), yaPago=f.querySelector("[data-ya-pago]");
+      const verPago=()=>{ yaPago.hidden=selPago.value!=="pagado"; };
+      selPago.addEventListener("change",verPago);
       const q=f.querySelector('[name="q"]'), ul=f.querySelector("[data-res]");
       q.addEventListener("input",()=>{ clearTimeout(t); t=setTimeout(async()=>{
         const txt=q.value.trim(); if(txt.length<2){ ul.innerHTML=""; return; }
@@ -606,17 +612,20 @@ async function reservarPara(){
         avm.hidden=false; });
       ul.addEventListener("change",e=>{ elegida=+e.target.value; const sel=f.querySelector('[name="pago"]'), nota=f.querySelector("[data-pago-nota]");
         if(sinMem) return;   // §69: el cover se paga aparte
-        const mem=!!e.target.dataset.mem; sel.value=mem?"membresia":"pendiente";
+        const mem=!!e.target.dataset.mem; sel.value=mem?"membresia":"pendiente"; verPago();
         nota.hidden=!mem; nota.textContent=mem?"Tiene membresía: si esta clase no la cubre, queda en «Revisar membresía», sin cobro para ella.":""; });
     },
     accion:async f=>{
       const args={p_sesion_id:s.id, p_pago_estado:v(f,"pago")||null, p_avisar:v(f,"avisar")};
+      if(args.p_pago_estado==="pagado"){ const pg=leerPagoRapido(f); if(typeof pg==="string") return pg;
+        Object.assign(args,{p_pago_metodo:pg.p_metodo,p_pagado_en:pg.p_pagado_en,p_banco:pg.p_banco}); }
       if(barra){ const l=+v(f,"lugar"); if(!l) return "Elige el lugar en la sala."; args.p_lugar=l; }
       if(elegida) args.p_clienta_id=elegida;
       else{ if(!v(f,"nombre")) return "Elige una clienta de la lista o escribe el nombre de una nueva.";
         const wa=waLeer(f); if(typeof wa==="string") return wa;
         Object.assign(args,{p_nombre:v(f,"nombre"),p_correo:v(f,"correo")||null,...wa}); }
       const r=await hacer("estudio_reservar",args,{dlg:true}); if(!r) return null; if(r.ok===false) return r.mensaje;
+      if(args.p_pago_metodo) recordarForma(args.p_pago_metodo);
       const falta=r.sin_whatsapp&&r.sin_correo?" Sin WhatsApp ni correo: no le llegan los recordatorios.":r.sin_whatsapp?" Sin WhatsApp: los recordatorios le llegan por correo.":"";
       const conf=r.confirmacion?" La confirmación le llega en 30 minutos.":"";
       listo((r.revisar?`Reservado: ${r.reserva.nombre}. Revisar membresía: ${r.revisar}`:`Reservado: ${r.reserva.nombre}, ${r.reserva.lugar_texto}`)+conf+falta); return true;
@@ -951,15 +960,59 @@ async function nuevaClienta(){
   if(ok&&id){ listo("Clienta creada"); abrirFicha(id); }
 }
 const planes = ()=>(CAT.planes||[]).filter(p=>p.tipo==="membresia");
-const pagoSelect = (sel="pendiente",met="")=>`<label class="fld">Pago<select name="pago">${opt("pendiente","Pendiente",sel==="pendiente")}${opt("pagado","Pagado",sel==="pagado")}${opt("cortesia","Cortesía",sel==="cortesia")}</select></label>
-  <label class="fld">Método<select name="metodo">${opt("","—")}${Object.entries(METODO).map(([k,n])=>opt(k,n,met===k)).join("")}</select></label>`;
+/* ---------- «Ya pagó» rápido (DECISIONES §71) ----------
+   Lo mismo en todas partes (reservar, «Pago», Cobros, cargos, membresías y renovar), pensado para el teléfono:
+   la fecha sale con hoy, la forma de pago recuerda la última que se usó en este teléfono (bale-ultima-forma, sin
+   datos de nadie) y el banco solo aparece si es transferencia: de la lista, o «Otro» con un texto corto. */
 const BANCOS_RD = ["Banco Popular","Banreservas","BHD","Scotiabank","Banco Santa Cruz","APAP","Asociación Cibao","Banco Caribe","Banesco","Promerica","Banco López de Haro","Banco Vimenca","Qik"];
-const bancosList = ()=>`<datalist id="bancosRD">${BANCOS_RD.map(b=>`<option value="${esc(b)}">`).join("")}</datalist>`;
-// Fecha y banco solo si está pagada (el banco, solo por transferencia)
+const FORMA_KEY = "bale-ultima-forma";
+function ultimaForma(){ try{ const f=localStorage.getItem(FORMA_KEY); return METODO[f]?f:"transferencia"; }catch(e){ return "transferencia"; } }
+function recordarForma(m){ try{ if(METODO[m]) localStorage.setItem(FORMA_KEY,m); }catch(e){ /* sin almacenamiento: no pasa nada */ } }
+function pagoRapidoHTML({fecha,metodo,banco}={}){
+  const m=METODO[metodo]?metodo:ultimaForma(), deLista=!!banco&&BANCOS_RD.includes(banco), otro=!!banco&&!deLista;
+  return `<div class="pago-rapido" data-pago-rapido>
+    <div class="two"><label class="fld">Forma de pago<select name="forma">${Object.entries(METODO).map(([k,n])=>opt(k,n,k===m)).join("")}</select></label>
+      <label class="fld">Fecha del pago<input type="date" name="fecha_pago" max="${esc(hoy())}" value="${esc(fecha||hoy())}"></label></div>
+    <div class="two" data-si-transf><label class="fld">Banco<select name="banco_sel">${opt("","Elige el banco…",!banco)}${BANCOS_RD.map(b=>opt(b,b,b===banco)).join("")}${opt("otro","Otro",otro)}</select></label>
+      <label class="fld" data-banco-otro>¿Cuál banco?<input name="banco_otro" maxlength="40" autocomplete="off" value="${esc(otro?banco:"")}"></label></div></div>`;
+}
+function activarPagoRapido(f){
+  const box=f.querySelector("[data-pago-rapido]"); if(!box) return;
+  const forma=box.querySelector('[name="forma"]'), tr=box.querySelector("[data-si-transf]"), sel=box.querySelector('[name="banco_sel"]'), otro=box.querySelector("[data-banco-otro]");
+  const upd=()=>{ tr.hidden=forma.value!=="transferencia"; otro.hidden=sel.value!=="otro"; };
+  forma.addEventListener("change",upd);
+  sel.addEventListener("change",()=>{ upd(); if(sel.value==="otro") otro.querySelector("input").focus(); });
+  upd();
+}
+// Lo que se manda a la base ({p_metodo, p_pagado_en, p_banco}) o el mensaje si falta algo.
+// bancoOpcional: al editar una membresía que ya estaba pagada (cambiar una nota no obliga a poner el banco)
+function leerPagoRapido(f,{bancoOpcional=false}={}){
+  const box=f.querySelector("[data-pago-rapido]"), m=v(box,"forma"), fe=v(box,"fecha_pago");
+  if(!METODO[m]) return "Elige cómo pagó.";
+  if(!fe) return "Pon la fecha del pago.";
+  if(fe>hoy()) return "La fecha del pago no puede ser después de hoy.";
+  let b=null;
+  if(m==="transferencia"){
+    const s=v(box,"banco_sel");
+    if(!s){ if(bancoOpcional) return {p_metodo:m, p_pagado_en:fe, p_banco:null}; return "Elige el banco de la transferencia (o «Otro»)."; }
+    b=s==="otro"?v(box,"banco_otro"):s;
+    if(s==="otro"&&b.length<2) return "Escribe el banco.";
+  }
+  return {p_metodo:m, p_pagado_en:fe, p_banco:b};
+}
+// Para membresías y renovar: el estado del pago y, si es «Pagado», el «Ya pagó» rápido
+const pagoSelect = (sel="pendiente",pago={})=>`<label class="fld">Pago<select name="pago">${opt("pendiente","Pendiente",sel==="pendiente")}${opt("pagado","Pagado",sel==="pagado")}${opt("cortesia","Cortesía",sel==="cortesia")}</select></label>
+  <div data-ya-pago>${pagoRapidoHTML(pago)}</div>`;
 function camposPago(f){
-  const upd=()=>{ const pag=v(f,"pago")==="pagado", tr=v(f,"metodo")==="transferencia";
-    const a=f.querySelector("[data-si-pagado]"), b=f.querySelector("[data-si-transf]"); if(a) a.hidden=!pag; if(b) b.hidden=!tr; };
-  f.querySelectorAll('[name="pago"],[name="metodo"]').forEach(s=>s.addEventListener("change",upd)); upd();
+  const s=f.querySelector('[name="pago"]'), box=f.querySelector("[data-ya-pago]");
+  const upd=()=>{ box.hidden=s.value!=="pagado"; };
+  s.addEventListener("change",upd); upd(); activarPagoRapido(f);
+}
+// {p_pago_metodo, p_pagado_en, p_banco} si está «Pagado»; vacío si no; o el mensaje
+function leerPagoMem(f,op={}){
+  if(v(f,"pago")!=="pagado") return {p_pago_metodo:null, p_pagado_en:null, p_banco:null};
+  const p=leerPagoRapido(f,op); if(typeof p==="string") return p;
+  return {p_pago_metodo:p.p_metodo, p_pagado_en:p.p_pagado_en, p_banco:p.p_banco};
 }
 async function membresia(id){
   const m=id==="nueva"?null:CLI.membresias.find(x=>x.id===+id);
@@ -973,19 +1026,16 @@ async function membresia(id){
       <div class="two"><label class="fld">Desde<input type="date" name="desde" value="${esc(desde)}"></label>
       <label class="fld">Hasta<input type="date" name="hasta" value="${esc(m?m.hasta:finDeMes(desde))}"></label></div>
       <label class="fld">Precio RD$<input type="number" name="precio" min="0" step="50" inputmode="numeric" value="${esc(m?m.precio:(P[0]||{}).precio||"")}"></label>
-      <div class="two">${pagoSelect(m?m.pago_estado:"pendiente",m&&m.pago_metodo)}</div>
-      <div class="two" data-si-pagado><label class="fld">Fecha del pago<input type="date" name="pagado_en" max="${esc(hoy())}" value="${esc(m&&m.pagado_en||"")}"></label>
-        <label class="fld" data-si-transf>Banco de origen<input name="banco" maxlength="60" list="bancosRD" value="${esc(m&&m.banco||"")}"></label></div>
-      ${bancosList()}
+      ${pagoSelect(m?m.pago_estado:"pendiente",m?{fecha:m.pagado_en,metodo:m.pago_metodo,banco:m.banco}:{})}
       <label class="fld">Notas<input name="notas" maxlength="200" value="${esc(m?m.notas||"":"")}"></label>`,
     alAbrir:f=>{ if(!m) f.querySelector('[name="plan"]').addEventListener("change",e=>{ const p=P.find(x=>x.id===e.target.value); if(p) f.querySelector('[name="precio"]').value=p.precio; }); camposPago(f); },
     accion:async f=>{
       if(!v(f,"desde")||!v(f,"hasta")||v(f,"hasta")<v(f,"desde")) return "Revisa las fechas: «hasta» no puede ser antes de «desde».";
-      const pagado=v(f,"pago")==="pagado";
+      // Al editar una membresía que ya estaba pagada, el banco es opcional; un pago nuevo por transferencia lo pide
+      const pg=leerPagoMem(f,{bancoOpcional:!!m&&m.pago_estado==="pagado"}); if(typeof pg==="string") return pg;
       const r=await hacer("estudio_guardar_membresia",{p_id:m?m.id:null,p_clienta_id:CLI.clienta.id,p_plan_id:v(f,"plan"),p_desde:v(f,"desde"),p_hasta:v(f,"hasta"),
-        p_precio:v(f,"precio")===""?null:+v(f,"precio"),p_pago_estado:v(f,"pago"),p_pago_metodo:v(f,"metodo")||null,p_notas:v(f,"notas"),
-        p_pagado_en:pagado&&v(f,"pagado_en")||null,p_banco:pagado&&v(f,"metodo")==="transferencia"&&v(f,"banco")||null},{dlg:true});
-      if(!r) return null; if(r.ok===false) return r.mensaje; nueva=m?null:r.membresia_id; rango={desde:v(f,"desde"),hasta:v(f,"hasta")}; if(m) conflictos(r.fijos); return true; }});
+        p_precio:v(f,"precio")===""?null:+v(f,"precio"),p_pago_estado:v(f,"pago"),p_notas:v(f,"notas"),...pg},{dlg:true});
+      if(!r) return null; if(r.ok===false) return r.mensaje; if(pg.p_pago_metodo) recordarForma(pg.p_pago_metodo); nueva=m?null:r.membresia_id; rango={desde:v(f,"desde"),hasta:v(f,"hasta")}; if(m) conflictos(r.fijos); return true; }});
   if(!ok) return;
   listo("Membresía guardada");
   if(nueva) await elegirFijos(nueva,rango);
@@ -1030,15 +1080,18 @@ async function renovar(id,hasta,nombre,op={}){
       <label class="fld">Hasta<input type="date" name="hasta" value="${esc(finDeMes(desde))}"></label></div>
       <p class="privacy" data-desde-nota hidden>Empieza antes de hoy: sus clases fijas se reservan desde hoy.</p>
       <label class="fld">Precio RD$ (vacío = el del plan)<input type="number" name="precio" min="0" step="50" inputmode="numeric"></label>
-      <div class="two">${pagoSelect()}</div>
+      ${pagoSelect()}
+      <p class="privacy" data-adelantado hidden>Si pagó por adelantado, pon la fecha en que pagó: la membresía empieza igual el día de «Desde».</p>
       ${nF===0?`<p class="privacy">Su membresía no tiene lugares fijos: después de renovar puedes elegirlos.</p>`:`<label class="check"><input type="checkbox" name="copiar" checked> Copiar sus lugares fijos</label>
       ${Array.isArray(F)&&F.length?`<ul class="lista" data-copiar-lista>${F.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:""}
       <p class="privacy">Sus clases fijas se reservan solas hasta el fin de la membresía nueva; las que ya tiene reservadas no se repiten. Sin marcar, los eliges después. No se le avisa a la clienta.</p>`}
       </div>`,
     alAbrir:f=>{
       const d=f.querySelector('[name="desde"]'), nota=f.querySelector("[data-desde-nota]"), ren=f.querySelector("[data-ren]");
-      const upd=()=>{ nota.hidden=!(d.value&&d.value<hoy()); };
-      d.addEventListener("change",()=>{ upd(); if(d.value) f.querySelector('[name="hasta"]').value=finDeMes(d.value); }); upd();
+      const ad=f.querySelector("[data-adelantado]"), ps=f.querySelector('[name="pago"]');
+      const upd=()=>{ nota.hidden=!(d.value&&d.value<hoy()); ad.hidden=!(ps.value==="pagado"&&d.value>hoy()); };
+      d.addEventListener("change",()=>{ upd(); if(d.value) f.querySelector('[name="hasta"]').value=finDeMes(d.value); });
+      ps.addEventListener("change",upd); camposPago(f); upd();
       f.querySelectorAll('[name="que"]').forEach(r=>r.addEventListener("change",()=>{ que=f.querySelector('[name="que"]:checked').value;
         ren.hidden=que!=="renovar"; $("#dlgOk").textContent=que==="renovar"?"Renovar":"Continuar"; }));
     },
@@ -1046,9 +1099,10 @@ async function renovar(id,hasta,nombre,op={}){
       if(que==="nueva") return true;
       if(!v(f,"desde")||!v(f,"hasta")||v(f,"hasta")<v(f,"desde")) return "Revisa las fechas: «hasta» no puede ser antes de «desde».";
       const copiar=nF===0?true:v(f,"copiar");
+      const pg=leerPagoMem(f); if(typeof pg==="string") return pg;
       const r=await hacer("estudio_renovar_membresia",{p_id:+id,p_desde:v(f,"desde"),p_hasta:v(f,"hasta"),p_precio:v(f,"precio")===""?null:+v(f,"precio"),
-        p_pago_estado:v(f,"pago"),p_pago_metodo:v(f,"metodo")||null,p_copiar_fijos:copiar},{dlg:true});
-      if(!r) return null; if(r.ok===false) return r.mensaje; res=r; rango={desde:v(f,"desde"),hasta:v(f,"hasta")}; return true; }});
+        p_pago_estado:v(f,"pago"),p_copiar_fijos:copiar,...pg},{dlg:true});
+      if(!r) return null; if(r.ok===false) return r.mensaje; if(pg.p_pago_metodo) recordarForma(pg.p_pago_metodo); res=r; rango={desde:v(f,"desde"),hasta:v(f,"hasta")}; return true; }});
   if(!ok) return false;
   if(que==="nueva") return "nueva";
   listo(res.fijos_copiados?`Membresía renovada · ${res.fijos_copiados} ${res.fijos_copiados===1?"lugar fijo copiado":"lugares fijos copiados"}`:"Membresía renovada");
@@ -1327,8 +1381,12 @@ async function revisarPago(id,estado,nombre){
 }
 async function pagar(id,nombre,cortesia){
   const ok=await pedir({titulo:cortesia?`Cortesía para ${nombre}`:`Pago de ${nombre}`, ok:cortesia?"Marcar cortesía":"Marcar pagada",
-    html:cortesia?`<p>La clase queda como cortesía del estudio (sin cobro).</p>`:`<label class="fld">¿Cómo pagó?<select name="m">${Object.entries(METODO).map(([k,n])=>opt(k,n)).join("")}</select></label>`,
-    accion:async f=>{ const r=await hacer("estudio_pago",{p_reserva_id:+id,p_pago_estado:cortesia?"cortesia":"pagado",p_metodo:cortesia?null:v(f,"m")},{dlg:true}); if(!r) return null; return r.ok===false?r.mensaje:true; }});
+    html:cortesia?`<p>La clase queda como cortesía del estudio (sin cobro).</p>`:pagoRapidoHTML(),
+    alAbrir:f=>{ if(!cortesia) activarPagoRapido(f); },
+    accion:async f=>{
+      const pg=cortesia?{p_metodo:null}:leerPagoRapido(f); if(typeof pg==="string") return pg;
+      const r=await hacer("estudio_pago",{p_reserva_id:+id,p_pago_estado:cortesia?"cortesia":"pagado",...pg},{dlg:true}); if(!r) return null;
+      if(r.ok===false) return r.mensaje; if(pg.p_metodo) recordarForma(pg.p_metodo); return true; }});
   if(ok){ listo("Pago guardado"); cargarCobros(); }
 }
 async function enlace(id,estado,nombre){
@@ -1375,21 +1433,81 @@ async function verComprobante(ruta,nombre){
 async function pagarMembresia(id,nombre,cortesia){
   const ok=await pedir({titulo:cortesia?`Cortesía para ${nombre}`:`Pago de la membresía de ${nombre}`, ok:cortesia?"Marcar cortesía":"Marcar pagada",
     html:cortesia?`<p>La membresía queda como cortesía del estudio (sin cobro).</p>`
-      :`<div class="two"><label class="fld">¿Cómo pagó?<select name="metodo">${Object.entries(METODO).map(([k,n])=>opt(k,n)).join("")}</select></label>
-        <label class="fld">Fecha del pago<input type="date" name="pagado_en" max="${esc(hoy())}" value="${esc(hoy())}"></label></div>
-        <label class="fld" data-si-transf>Banco de origen<input name="banco" maxlength="60" list="bancosRD"></label>${bancosList()}<input type="hidden" name="pago" value="pagado">`,
-    alAbrir:f=>{ if(!cortesia) camposPago(f); },
+      :pagoRapidoHTML(),
+    alAbrir:f=>{ if(!cortesia) activarPagoRapido(f); },
     accion:async f=>{
-      const r=await hacer("estudio_pago_membresia",cortesia?{p_id:+id,p_pago_estado:"cortesia"}
-        :{p_id:+id,p_pago_estado:"pagado",p_metodo:v(f,"metodo"),p_pagado_en:v(f,"pagado_en")||null,p_banco:v(f,"metodo")==="transferencia"?v(f,"banco")||null:null},{dlg:true});
-      if(!r) return null; return r.ok===false?r.mensaje:true; }});
+      const pg=cortesia?{}:leerPagoRapido(f); if(typeof pg==="string") return pg;
+      const r=await hacer("estudio_pago_membresia",cortesia?{p_id:+id,p_pago_estado:"cortesia"}:{p_id:+id,p_pago_estado:"pagado",...pg},{dlg:true});
+      if(!r) return null; if(r.ok===false) return r.mensaje; if(pg.p_metodo) recordarForma(pg.p_metodo); return true; }});
   if(ok){ listo("Pago guardado"); cargarCobros(); }
 }
 async function cargo(id,estado,nombre){
   const ok=await pedir({titulo:estado==="cobrado"?`¿Cobraste el cargo a ${nombre}?`:`¿Perdonar el cargo a ${nombre}?`, ok:estado==="cobrado"?"Sí, cobrado":"Sí, perdonar",
-    html:`<p>${estado==="cobrado"?"El cargo por cancelación tardía queda como cobrado.":"El cargo por cancelación tardía queda perdonado (no se cobra)."}</p>`,
-    accion:async()=>{ const r=await hacer("estudio_cargo",{p_reserva_id:+id,p_cargo_estado:estado},{dlg:true}); if(!r) return null; return r.ok===false?r.mensaje:true; }});
+    html:`<p>${estado==="cobrado"?"El cargo por cancelación tardía queda como cobrado.":"El cargo por cancelación tardía queda perdonado (no se cobra)."}</p>${estado==="cobrado"?pagoRapidoHTML():""}`,
+    alAbrir:f=>{ if(estado==="cobrado") activarPagoRapido(f); },
+    accion:async f=>{
+      const pg=estado==="cobrado"?leerPagoRapido(f):{}; if(typeof pg==="string") return pg;
+      const r=await hacer("estudio_cargo",{p_reserva_id:+id,p_cargo_estado:estado,...pg},{dlg:true}); if(!r) return null;
+      if(r.ok===false) return r.mensaje; if(pg.p_metodo) recordarForma(pg.p_metodo); return true; }});
   if(ok){ listo("Cargo actualizado"); cargarCobros(); }
+}
+
+/* =========================================================
+   PAGOS (27/11/2026, DECISIONES §71): un pago por fila, como el Excel que Bri le pasaba a Marifer.
+   Dueña y asistente. Filtros que se aplican solos, total, «Corregir» y «Descargar en Excel».
+   ========================================================= */
+let PAGOS=null, pT=null;
+const FORMA_TXT = {...METODO, sin:"Sin forma de pago"};
+function abrirPagos(){
+  if(!$("#pDesde").value){ $("#pDesde").value=hoy().slice(0,8)+"01"; $("#pHasta").value=hoy(); }
+  cargarPagos();
+}
+function filtrosPagos(){
+  return {p_desde:$("#pDesde").value||null, p_hasta:$("#pHasta").value||null, p_metodo:$("#pForma").value||null,
+    p_banco:$("#pBanco").value||null, p_buscar:$("#pBuscar").value.trim()||null, p_falta:$("#pFalta").checked};
+}
+async function cargarPagos(){
+  const f=filtrosPagos();
+  if(!f.p_desde||!f.p_hasta||f.p_hasta<f.p_desde){ aviso("Revisa las fechas: «hasta» no puede ser antes de «desde».","mal"); return; }
+  const r=await hacer("estudio_pagos",f); if(!r) return;
+  PAGOS=r; pintarPagos();
+}
+function pintarPagos(){
+  const r=PAGOS, L=r.pagos||[];
+  // el filtro de banco: los bancos que ya tienen pagos más los de la lista
+  const sb=$("#pBanco"), elegido=sb.value, bancos=[...new Set([...(r.bancos||[]),...BANCOS_RD])].sort((a,b)=>a.localeCompare(b,"es"));
+  sb.innerHTML=opt("","Todos")+bancos.map(b=>opt(b,b,b===elegido)).join("");
+  const fecha=p=>p.fecha?fmtCorta(p.fecha):`<span class="pend">Falta la fecha</span>`;
+  $("#pagos").innerHTML=`<div class="ebox"><h2>Total: ${esc(dinero(r.total))}</h2>
+    <p class="privacy">${r.cantidad} ${r.cantidad===1?"pago":"pagos"} del ${esc(fmtCorta(r.desde))} al ${esc(fmtCorta(r.hasta))}. Cuenta lo marcado como pagado: clases, membresías y cargos por cancelación. Las cortesías no.</p>
+    ${(r.por_metodo||[]).length?`<ul class="kpis" aria-label="Por forma de pago">${r.por_metodo.map(x=>`<li><b>${esc(dinero(x.total))}</b><span>${esc(FORMA_TXT[x.metodo]||x.metodo)} · ${x.cantidad}</span></li>`).join("")}</ul>`:""}
+    ${r.faltan&&!$("#pFalta").checked?`<p class="note">${r.faltan} ${r.faltan===1?"pago no tiene":"pagos no tienen"} la forma de pago o la fecha. <button class="linkbtn" type="button" data-ver-faltan>Ver solo esos</button></p>`:""}
+    ${L.length?`<ul class="pays pagos-lista">${L.map((p,i)=>`<li><div><b>${esc(p.nombre||"")} · ${esc(dinero(p.monto))}</b>
+        <small>${esc(p.concepto)}</small>
+        <small>${fecha(p)} · ${p.metodo?esc(METODO[p.metodo]||p.metodo):`<span class="pend">Falta la forma de pago</span>`}${p.banco?` · ${esc(p.banco)}`:""}</small></div>
+      <div class="eacc"><button class="bbtn line sm" type="button" data-corregir="${i}">${p.falta?"Completar":"Corregir"}</button></div></li>`).join("")}</ul>`
+      :`<p class="privacy">No hay pagos con esos filtros.</p>`}</div>`;
+}
+// Completar o corregir un pago: la fecha, la forma y el banco (la clienta no recibe nada)
+async function corregirPago(i){
+  const p=(PAGOS&&PAGOS.pagos||[])[i]; if(!p) return;
+  const ok=await pedir({titulo:`Pago de ${p.nombre||""}`, ok:"Guardar",
+    html:`<p><b>${esc(dinero(p.monto))}</b> · ${esc(p.concepto)}</p>${pagoRapidoHTML({fecha:p.fecha,metodo:p.metodo,banco:p.banco})}
+      <p class="privacy">Solo cambia cómo quedó registrado el pago. A la clienta no le llega ningún mensaje.</p>`,
+    alAbrir:activarPagoRapido,
+    accion:async f=>{
+      const pg=leerPagoRapido(f); if(typeof pg==="string") return pg;
+      const [fn,args]=p.tipo==="membresia"?["estudio_pago_membresia",{p_id:p.id,p_pago_estado:"pagado",...pg}]
+        :p.tipo==="cargo"?["estudio_cargo",{p_reserva_id:p.id,p_cargo_estado:"cobrado",...pg}]
+        :["estudio_pago",{p_reserva_id:p.id,p_pago_estado:"pagado",...pg}];
+      const r=await hacer(fn,args,{dlg:true}); if(!r) return null; if(r.ok===false) return r.mensaje;
+      recordarForma(pg.p_metodo); return true; }});
+  if(ok){ listo("Pago guardado"); cargarPagos(); }
+}
+function exportarPagos(){
+  const L=(PAGOS&&PAGOS.pagos)||[];
+  descargarCsv("pagos",L.map(p=>({fecha:p.fecha||"",nombre:p.nombre,concepto:p.concepto,monto:p.monto,
+    forma:p.metodo?METODO[p.metodo]||p.metodo:"Sin registrar",banco:p.banco||""})),`bale-pagos-${$("#pDesde").value}-a-${$("#pHasta").value}.csv`);
 }
 
 /* =========================================================
@@ -1900,6 +2018,8 @@ const COLS = {correos_miembros:{nombre:"Nombre",correo:"Correo"}, clientas:{nomb
   control:{nombre:"Nombre",clases_fijas:"Clase fija y lugar",correo:"Correo",telefono:"Teléfono",plan:"Plan",desde:"Fecha de inicio",pagado_en:"Último pago",
     proximo_pago:"Próximo pago / renovación",monto:"Monto",pago_metodo:"Método de pago",banco:"Banco",estado:"Estado"},
   ingresos:{mes:"Mes",concepto:"Concepto",metodo:"Forma de pago",cantidad:"Cantidad",total:"Total RD$"},
+  // §71: las columnas del Excel de pagos de Bri
+  pagos:{fecha:"Fecha del pago",nombre:"Clienta",concepto:"Concepto",monto:"Monto RD$",forma:"Forma de pago",banco:"Banco"},
   asistencia:{fecha:"Fecha",hora:"Hora",clase:"Clase",instructora:"Instructora",clienta:"Clienta",lugar:"Lugar",asistencia:"Asistencia"},
   apuntadas:{nombre:"Nombre",telefono:"WhatsApp",correo:"Correo",estado:"Estado",creada:"Se apuntó"}};
 const TEXTO_CELDA = {estado:EST_MEM, pago_metodo:METODO};
@@ -1939,7 +2059,9 @@ async function cargarIngresos(){
   if(!d||!h||h<d){ aviso("Revisa las fechas: «hasta» no puede ser antes de «desde».","mal"); return; }
   const r=await hacer("estudio_ingresos",{p_desde:d,p_hasta:h}); if(!r) return;
   const tabla=(cap,cols,filas)=>filas.length?`<div class="tablewrap"><table class="vtable"><caption class="sr-only">${esc(cap)}</caption><thead><tr>${cols.map(c=>`<th scope="col">${esc(c)}</th>`).join("")}</tr></thead><tbody>${filas.map(f=>`<tr>${f.map((x,i)=>i===0?`<th scope="row">${esc(x)}</th>`:`<td class="${i===f.length-1?"num":""}">${esc(x)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`:`<p class="privacy">Sin movimientos.</p>`;
-  $("#ingresos").innerHTML=`<div class="ebox"><h2>Total cobrado: ${esc(dinero(r.total))}</h2><p class="privacy">Del ${esc(fmtCorta(r.desde))} al ${esc(fmtCorta(r.hasta))}. Cuenta lo marcado como pagado (y los cargos de RD$300 cobrados). Las cortesías no suman: salen abajo.</p>
+  // §71: las «Ya pagó» sin fecha de pago cuentan en el mes de la clase hasta que se completen en Pagos
+  const sf=r.sin_fecha||{}, sinFecha=+sf.cantidad>0?`<p class="note">${+sf.cantidad} ${+sf.cantidad===1?"pago":"pagos"} sin fecha de pago: ${esc(dinero(sf.total))}. Cuentan en el mes de la clase; complétalos en <button class="linkbtn" type="button" data-ir-pagos>Pagos</button> y pasarán al mes en que se pagaron.</p>`:"";
+  $("#ingresos").innerHTML=`<div class="ebox"><h2>Total cobrado: ${esc(dinero(r.total))}</h2>${sinFecha}<p class="privacy">Del ${esc(fmtCorta(r.desde))} al ${esc(fmtCorta(r.hasta))}. Cuenta lo marcado como pagado (y los cargos de RD$300 cobrados). Las cortesías no suman: salen abajo.</p>
       <h3>Por mes</h3>${tabla("Ingresos por mes",["Mes","Pagos","Total"],(r.por_mes||[]).map(x=>[fmtMes(x.mes),x.cantidad,dinero(x.total)]))}
       <h3>Por forma de pago</h3>${tabla("Ingresos por forma de pago",["Forma de pago","Pagos","Total"],(r.por_metodo||[]).map(x=>[METODO_ING[x.metodo]||x.metodo,x.cantidad,dinero(x.total)]))}
       <h3>Por plan o clase suelta</h3>${tabla("Ingresos por concepto",["Concepto","Pagos","Total"],(r.por_concepto||[]).map(x=>[x.concepto,x.cantidad,dinero(x.total)]))}
@@ -2327,6 +2449,9 @@ function eventos(){
   $("#aCsv").addEventListener("click",()=>{ const f=filtrosAsis(); if(!f.p_desde||!f.p_hasta||f.p_hasta<f.p_desde){ aviso("Revisa las fechas.","mal"); return; } csvAsistencia(f); });
   $("#asistencia").addEventListener("click",e=>{ const b=e.target.closest("[data-ir-clase]"); if(b) irAClase(b.dataset.irClase,b.dataset.fecha); });
   $("#iExp").addEventListener("click",exportarIngresos);
+  // §71: «complétalos en Pagos» abre Pagos con las mismas fechas y solo los que les falta la fecha o la forma
+  $("#ingresos").addEventListener("click",e=>{ if(!e.target.closest("[data-ir-pagos]")) return;
+    $("#pDesde").value=$("#iDesde").value; $("#pHasta").value=$("#iHasta").value; $("#pFalta").checked=true; abrirTab("pagos"); });
   $("#salir").addEventListener("click",async()=>{ await sb.auth.signOut().catch(()=>{}); aviso("Saliste del área del estudio."); mostrarEntrar(); });
   $("#tabs").addEventListener("click",e=>{ const t=e.target.closest('[role="tab"]'); if(t) abrirTab(t.id.slice(2)); });
   $("#tabs").addEventListener("keydown",e=>{ const d=e.key==="ArrowRight"?1:e.key==="ArrowLeft"?-1:0; if(!d) return;
@@ -2380,6 +2505,15 @@ function eventos(){
     else if(d.borrar) borrarDatos(d.borrar);
   });
   $("#p-clientas").addEventListener("submit",e=>{ if(e.target.id==="fCli"){ e.preventDefault(); guardarCli(e.target); } });
+  // Pagos (§71): los filtros se aplican solos
+  $("#fPagos").addEventListener("submit",e=>{ e.preventDefault(); cargarPagos(); });
+  $("#fPagos").addEventListener("change",e=>{ if(e.target.id!=="pBuscar") cargarPagos(); });
+  $("#pBuscar").addEventListener("input",()=>{ clearTimeout(pT); pT=setTimeout(cargarPagos,350); });
+  $("#pCsv").addEventListener("click",exportarPagos);
+  $("#pagos").addEventListener("click",e=>{
+    const c=e.target.closest("[data-corregir]"); if(c){ corregirPago(+c.dataset.corregir); return; }
+    if(e.target.closest("[data-ver-faltan]")){ $("#pFalta").checked=true; cargarPagos(); }
+  });
   // Cobros
   $("#p-cobros").addEventListener("click",e=>{
     const rv=e.target.closest("[data-rev]"); if(rv){ revisarPago(+rv.dataset.id,rv.dataset.rev,rv.dataset.q); return; }

@@ -284,3 +284,8 @@ fieldset.checks legend{font-size:14px;font-weight:600;padding:0;margin-bottom:4p
 .sinres-aviso details[open] summary{margin-bottom:8px}
 .sinres-aviso details > .privacy{margin:0 0 8px}
 [data-aviso-mem] .bbtn{margin-top:8px}
+/* §71: «Ya pagó» rápido y la pestaña «Pagos» */
+.pago-rapido{display:grid;gap:0;margin:2px 0 4px}
+[data-ya-pago][hidden],[data-si-transf][hidden],[data-banco-otro][hidden]{display:none}
+.pagos-lista li small .pend{color:var(--brown);font-weight:600}
+.pagos-lista .eacc{margin:0}

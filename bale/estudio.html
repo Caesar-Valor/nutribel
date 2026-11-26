@@ -14,12 +14,12 @@
 <link rel="preload" href="fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/base.css?v=3c66c5f9">
 <link rel="stylesheet" href="css/bale.css?v=c9ee09e6">
-<link rel="stylesheet" href="css/estudio.css?v=88d55eee">
+<link rel="stylesheet" href="css/estudio.css?v=83e64cf0">
 <script src="js/vendor/supabase.js?v=bb37eb70" defer></script>
 <script src="js/core.js?v=75e2696e" defer></script>
 <script src="js/calendario.js?v=eee2f388" defer></script>
 <script src="js/hojas.js?v=b96436bb" defer></script>
-<script src="js/estudio.js?v=955f46f4" defer></script>
+<script src="js/estudio.js?v=44094d0a" defer></script>
 </head>
 <body data-page="bale-estudio">
 <header class="btop">
@@ -130,7 +130,28 @@
       <h2 class="vh2">Cargos por cancelación tardía</h2>
       <ul class="pays" id="cobCargos"></ul>
       <h2 class="vh2">Pagadas (últimos 14 días)</h2>
+      <p class="privacy">Todos los pagos, con su fecha, forma de pago y banco, están en la pestaña «Pagos».</p>
       <ul class="pays" id="cobPagadas"></ul>
+    </section>
+
+    <section role="tabpanel" id="p-pagos" aria-labelledby="t-pagos" hidden>
+      <div class="ebox">
+        <h2>Pagos</h2>
+        <form class="form" id="fPagos" novalidate>
+          <div class="two">
+            <label class="fld">Desde<input type="date" id="pDesde"></label>
+            <label class="fld">Hasta<input type="date" id="pHasta"></label>
+          </div>
+          <div class="two">
+            <label class="fld">Forma de pago<select id="pForma"><option value="">Todas</option><option value="transferencia">Transferencia</option><option value="tarjeta">Tarjeta</option><option value="efectivo">Efectivo</option><option value="sin">Sin forma de pago</option></select></label>
+            <label class="fld">Banco<select id="pBanco"><option value="">Todos</option></select></label>
+          </div>
+          <label class="fld">Clienta<input type="search" id="pBuscar" maxlength="60" autocomplete="off" placeholder="Nombre o parte del nombre"></label>
+          <label class="check"><input type="checkbox" id="pFalta"> Solo los que no tienen la forma de pago o la fecha</label>
+          <div class="eacc"><button class="bbtn line sm" type="button" id="pCsv">Descargar en Excel</button></div>
+        </form>
+      </div>
+      <div id="pagos" aria-live="polite"></div>
     </section>
 
     <section role="tabpanel" id="p-avisos" aria-labelledby="t-avisos" hidden>
