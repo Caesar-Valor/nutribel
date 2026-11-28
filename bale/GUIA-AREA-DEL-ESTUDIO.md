@@ -31,7 +31,7 @@ Desde **una hora antes** de la clase, toca **Asistió** o **Faltó** en cada alu
 
 ## Reservar por teléfono (o en persona)
 
-En la clase, **Reservar para una clienta** → busca por nombre o WhatsApp (o abre **O una clienta nueva**), elige el lugar en la sala y el pago (**Por pagar**, **Ya pagó** o **Cortesía**). Si la clienta tiene membresía, la base de datos la cuenta sola.
+En la clase, **Reservar para una clienta** → busca por nombre o WhatsApp (o abre **O una clienta nueva**), elige el lugar en la sala y el pago (**Por pagar**, **Ya pagó**, **Cortesía** o **Certificado (de regalo)**). Si la clienta tiene membresía, la base de datos la cuenta sola. «Certificado» es para quien viene con un certificado de regalo: no se cobra, no suma en Ingresos y en Pagos sale como «Sin cobro».
 
 **Avisar a la clienta** viene marcada: le llega la confirmación **30 minutos después** de reservar, con los datos que tenga la reserva en ese momento (si la cancelas antes, no sale nada; si la cambias, sale con lo último). Por correo, a cualquier hora, la misma confirmación de la página con el botón «Ver o cancelar mi reserva». Por WhatsApp (si su ficha lo acepta) solo cuando reservas **después del recordatorio de la noche** (de noche para mañana, o el mismo día): un solo mensaje que confirma y recuerda, nunca de 9:00 pm a 7:00 am (si cae de noche, sale a las 8:00 am) y no sale si falta menos de 1 hora para la clase. Si reservas antes, el WhatsApp es el recordatorio de la noche. **Desmárcala** cuando solo estés corrigiendo una reserva. Los lugares fijos, las membresías, las renovaciones y la importación nunca avisan, y lo que cambies o canceles después de que salió la confirmación tampoco.
 

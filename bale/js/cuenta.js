@@ -81,7 +81,7 @@ $("#fFicha").addEventListener("submit",async e=>{
 });
 
 /* ---------- Su espacio ---------- */
-const PAGO = {pendiente:"Pago pendiente", pagado:"Pagado", membresia:"Incluida en tu membresía", cortesia:"Cortesía"};
+const PAGO = {pendiente:"Pago pendiente", pagado:"Pagado", membresia:"Incluida en tu membresía", cortesia:"Cortesía", certificado:"Con certificado de regalo"};
 async function espacio(){
   let j;
   try{ j=await C.rpc("cliente_mi_espacio"); }catch(err){ aviso(C.mensaje(err)); if(/no_autorizado|sin_ficha|jwt/i.test(String(err.message))){ await C.salir(); ver("cuEntrar"); } return; }

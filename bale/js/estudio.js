@@ -16,11 +16,11 @@ const NB = window.BALE;
 const {$, esc} = NB;
 const TZ = "America/Santo_Domingo";
 const DIAS = ["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"];
-const PAGO = {pendiente:"Por pagar", pagado:"Pagada", membresia:"Membresía", cortesia:"Cortesía", revisar:"Revisar membresía"};
+const PAGO = {pendiente:"Por pagar", pagado:"Pagada", membresia:"Membresía", cortesia:"Cortesía", certificado:"Certificado", revisar:"Revisar membresía"};
 // Estado del pago de una reserva para el estudio: «revisar» si la clienta tiene membresía que no cubre la clase
 const pagoDe = a=>a.pago_estado==="pendiente"&&a.revisar&&/membres/i.test(a.revisar)?"revisar":a.pago_estado;
 // Las 4 opciones de pago al reservar o al cambiarlo (separadas: membresía no es «por pagar»)
-const PAGO_OPC = [["membresia","Membresía (incluida, sin cobro)"],["pendiente","Por pagar (clase suelta)"],["pagado","Ya pagó"],["cortesia","Cortesía"]];
+const PAGO_OPC = [["membresia","Membresía (incluida, sin cobro)"],["pendiente","Por pagar (clase suelta)"],["pagado","Ya pagó"],["cortesia","Cortesía"],["certificado","Certificado (de regalo)"]];
 const METODO = {transferencia:"Transferencia", tarjeta:"Tarjeta", efectivo:"Efectivo"};
 let sb=null, YO=null, CAT=null, CFG=null;
 
@@ -1457,7 +1457,7 @@ async function cargo(id,estado,nombre){
    Dueña y asistente. Filtros que se aplican solos, total, «Corregir» y «Descargar en Excel».
    ========================================================= */
 let PAGOS=null, pT=null;
-const FORMA_TXT = {...METODO, sin:"Sin forma de pago"};
+const FORMA_TXT = {...METODO, sin:"Sin forma de pago", certificado:"Certificado"};
 function abrirPagos(){
   if(!$("#pDesde").value){ $("#pDesde").value=hoy().slice(0,8)+"01"; $("#pHasta").value=hoy(); }
   cargarPagos();
@@ -1479,10 +1479,13 @@ function pintarPagos(){
   sb.innerHTML=opt("","Todos")+bancos.map(b=>opt(b,b,b===elegido)).join("");
   const fecha=p=>p.fecha?fmtCorta(p.fecha):`<span class="pend">Falta la fecha</span>`;
   $("#pagos").innerHTML=`<div class="ebox"><h2>Total: ${esc(dinero(r.total))}</h2>
-    <p class="privacy">${r.cantidad} ${r.cantidad===1?"pago":"pagos"} del ${esc(fmtCorta(r.desde))} al ${esc(fmtCorta(r.hasta))}. Cuenta lo marcado como pagado: clases, membresías y cargos por cancelación. Las cortesías no.</p>
+    <p class="privacy">${r.cantidad} ${r.cantidad===1?"pago":"pagos"} del ${esc(fmtCorta(r.desde))} al ${esc(fmtCorta(r.hasta))}. Cuenta lo marcado como pagado: clases, membresías y cargos por cancelación. Las cortesías no; las clases con certificado de regalo salen en la lista, pero no suman.</p>
+    ${r.certificados&&+r.certificados.cantidad?`<p class="privacy" data-certificados>${+r.certificados.cantidad} ${+r.certificados.cantidad===1?"clase":"clases"} con certificado de regalo (valor ${esc(dinero(r.certificados.valor))}), sin cobro.</p>`:""}
     ${(r.por_metodo||[]).length?`<ul class="kpis" aria-label="Por forma de pago">${r.por_metodo.map(x=>`<li><b>${esc(dinero(x.total))}</b><span>${esc(FORMA_TXT[x.metodo]||x.metodo)} · ${x.cantidad}</span></li>`).join("")}</ul>`:""}
     ${r.faltan&&!$("#pFalta").checked?`<p class="note">${r.faltan} ${r.faltan===1?"pago no tiene":"pagos no tienen"} la forma de pago o la fecha. <button class="linkbtn" type="button" data-ver-faltan>Ver solo esos</button></p>`:""}
-    ${L.length?`<ul class="pays pagos-lista">${L.map((p,i)=>`<li><div><b>${esc(p.nombre||"")} · ${esc(dinero(p.monto))}</b>
+    ${L.length?`<ul class="pays pagos-lista">${L.map((p,i)=>p.metodo==="certificado"?`<li><div><b>${esc(p.nombre||"")} · Sin cobro</b>
+        <small>${esc(p.concepto)}</small>
+        <small>${esc(fmtCorta(p.fecha))} · Certificado de regalo</small></div></li>`:`<li><div><b>${esc(p.nombre||"")} · ${esc(dinero(p.monto))}</b>
         <small>${esc(p.concepto)}</small>
         <small>${fecha(p)} · ${p.metodo?esc(METODO[p.metodo]||p.metodo):`<span class="pend">Falta la forma de pago</span>`}${p.banco?` · ${esc(p.banco)}`:""}</small></div>
       <div class="eacc"><button class="bbtn line sm" type="button" data-corregir="${i}">${p.falta?"Completar":"Corregir"}</button></div></li>`).join("")}</ul>`
@@ -1506,8 +1509,8 @@ async function corregirPago(i){
 }
 function exportarPagos(){
   const L=(PAGOS&&PAGOS.pagos)||[];
-  descargarCsv("pagos",L.map(p=>({fecha:p.fecha||"",nombre:p.nombre,concepto:p.concepto,monto:p.monto,
-    forma:p.metodo?METODO[p.metodo]||p.metodo:"Sin registrar",banco:p.banco||""})),`bale-pagos-${$("#pDesde").value}-a-${$("#pHasta").value}.csv`);
+  descargarCsv("pagos",L.map(p=>({fecha:p.fecha||"",nombre:p.nombre,concepto:p.concepto,monto:p.metodo==="certificado"?0:p.monto,
+    forma:p.metodo?FORMA_TXT[p.metodo]||p.metodo:"Sin registrar",banco:p.banco||""})),`bale-pagos-${$("#pDesde").value}-a-${$("#pHasta").value}.csv`);
 }
 
 /* =========================================================
@@ -2061,11 +2064,12 @@ async function cargarIngresos(){
   const tabla=(cap,cols,filas)=>filas.length?`<div class="tablewrap"><table class="vtable"><caption class="sr-only">${esc(cap)}</caption><thead><tr>${cols.map(c=>`<th scope="col">${esc(c)}</th>`).join("")}</tr></thead><tbody>${filas.map(f=>`<tr>${f.map((x,i)=>i===0?`<th scope="row">${esc(x)}</th>`:`<td class="${i===f.length-1?"num":""}">${esc(x)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`:`<p class="privacy">Sin movimientos.</p>`;
   // §71: las «Ya pagó» sin fecha de pago cuentan en el mes de la clase hasta que se completen en Pagos
   const sf=r.sin_fecha||{}, sinFecha=+sf.cantidad>0?`<p class="note">${+sf.cantidad} ${+sf.cantidad===1?"pago":"pagos"} sin fecha de pago: ${esc(dinero(sf.total))}. Cuentan en el mes de la clase; complétalos en <button class="linkbtn" type="button" data-ir-pagos>Pagos</button> y pasarán al mes en que se pagaron.</p>`:"";
-  $("#ingresos").innerHTML=`<div class="ebox"><h2>Total cobrado: ${esc(dinero(r.total))}</h2>${sinFecha}<p class="privacy">Del ${esc(fmtCorta(r.desde))} al ${esc(fmtCorta(r.hasta))}. Cuenta lo marcado como pagado (y los cargos de RD$300 cobrados). Las cortesías no suman: salen abajo.</p>
+  $("#ingresos").innerHTML=`<div class="ebox"><h2>Total cobrado: ${esc(dinero(r.total))}</h2>${sinFecha}<p class="privacy">Del ${esc(fmtCorta(r.desde))} al ${esc(fmtCorta(r.hasta))}. Cuenta lo marcado como pagado (y los cargos de RD$300 cobrados). Las cortesías y los certificados de regalo no suman: salen abajo.</p>
       <h3>Por mes</h3>${tabla("Ingresos por mes",["Mes","Pagos","Total"],(r.por_mes||[]).map(x=>[fmtMes(x.mes),x.cantidad,dinero(x.total)]))}
       <h3>Por forma de pago</h3>${tabla("Ingresos por forma de pago",["Forma de pago","Pagos","Total"],(r.por_metodo||[]).map(x=>[METODO_ING[x.metodo]||x.metodo,x.cantidad,dinero(x.total)]))}
       <h3>Por plan o clase suelta</h3>${tabla("Ingresos por concepto",["Concepto","Pagos","Total"],(r.por_concepto||[]).map(x=>[x.concepto,x.cantidad,dinero(x.total)]))}
       <h3>Cortesías</h3>${tabla("Cortesías",["Mes","Concepto","Cantidad","Valor"],(r.cortesias||[]).map(x=>[fmtMes(x.mes),x.concepto,x.cantidad,dinero(x.valor)]))}
+      <h3>Certificados de regalo</h3>${tabla("Certificados de regalo",["Mes","Concepto","Cantidad","Valor"],(r.certificados||[]).map(x=>[fmtMes(x.mes),x.concepto,x.cantidad,dinero(x.valor)]))}
       <h3>Detalle</h3>${tabla("Detalle por mes, concepto y forma de pago",["Mes","Concepto","Forma de pago","Pagos","Total"],(r.filas||[]).map(x=>[fmtMes(x.mes),x.concepto,METODO_ING[x.metodo]||x.metodo,x.cantidad,dinero(x.total)]))}</div>`;
 }
 async function exportarIngresos(){
