@@ -37,6 +37,8 @@ En la clase, **Reservar para una clienta** → busca por nombre o WhatsApp (o ab
 
 **Clienta nueva:** escribe su WhatsApp y pregúntale **«¿Acepta recibir avisos por WhatsApp?»** (Sí / No): las dos cosas son obligatorias (20/11/2026). Si no tiene WhatsApp, marca **«No tiene WhatsApp»**: basta el nombre, y el correo es opcional. El lugar queda apartado igual (nadie más lo puede tomar y la instructora lo ve ocupado). Con su correo, la confirmación y los recordatorios le llegan por correo; sin correo ni WhatsApp no le llega ningún aviso. En la lista de la clase sale **Falta su WhatsApp**: cuando te lo dé, ponlo en su **Ficha**, responde la pregunta del WhatsApp y, si dijo que sí, sus recordatorios pendientes salen también por WhatsApp. Si usas el mismo correo otra vez, se usa la misma ficha.
 
+**WhatsApp de otro país (01/12/2026):** al lado del WhatsApp está **País**. Con **RD, EE. UU., Canadá y Puerto Rico (+1)**, que viene puesto, todo sigue igual: los 10 dígitos, sin código. Si la clienta es de fuera, elige su país (Venezuela, Colombia, España, México, Haití…) y escribe el número como ella te lo da, sin el código: el área le pone el «+código» y te muestra debajo **«Se guarda como +…»** para que lo compruebes. Si su país no está, elige **Otro país** y escríbelo con **+** y el código (por ejemplo, +44…). Los recordatorios le llegan igual que a las demás.
+
 ## Cancelar una reserva
 
 En la lista de alumnas, **Cancelar** → elige el cargo: **Automático** (si es el mismo día de la clase, RD$300), **Sí** o **Sin cargo**. A la clienta no le llega ningún mensaje. El lugar queda libre y, si hay lista de espera, se avisa a la primera.

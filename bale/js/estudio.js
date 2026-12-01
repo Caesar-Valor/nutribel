@@ -508,19 +508,21 @@ async function editarReserva(id){
   const ok=await pedir({titulo:`Editar la reserva de ${a.nombre}`, ok:"Guardar cambios",
     html:`<label class="fld">Nombre en la reserva<input name="nombre" value="${esc(a.nombre_reserva||a.nombre)}" maxlength="80"></label>
       <label class="fld">Correo<input name="correo" type="email" inputmode="email" value="${esc(a.correo||"")}"></label>
-      <label class="fld">WhatsApp (de la ficha)<input name="tel" type="tel" inputmode="tel" value="${esc(a.telefono||"")}"></label>
+      ${telCampo(a.telefono||"","WhatsApp (de la ficha)")}
       <label class="check"><input type="checkbox" name="ficha"> Corregir también la ficha de la clienta (nombre, correo y WhatsApp)</label>
       <label class="fld">Clase<select name="ses">${opt(String(s.id),`Esta: ${s.clase}, ${s.fecha_larga} ${s.hora}`,true)}${otras.map(x=>opt(String(x.id),`${x.clase}, ${fmtCorta(x.fecha)} ${h12(x.inicio)} · ${x.instructora}`)).join("")}</select></label>
       ${barra?`<div data-sala><p class="steph">Lugar (ahora el ${a.lugar||"—"})</p>${seatsHTML(ocup)}</div>`:""}
       <p class="privacy">Cambiar de clase o de lugar sigue las reglas de reservar. Su lugar de ahora no se suelta hasta guardar.</p>`,
     alAbrir:f=>{
       if(barra) activarSeats(f);
+      telActivar(f);
       const ses=f.querySelector('[name="ses"]'), sala=f.querySelector("[data-sala]");
       ses.addEventListener("change",()=>{ if(sala) sala.hidden=ses.value!==String(s.id); });
     },
     accion:async f=>{
       const args={p_reserva_id:id, p_corregir_ficha:v(f,"ficha")};
-      const nom=v(f,"nombre").trim(), cor=v(f,"correo").trim(), tel=v(f,"tel").trim();
+      const nom=v(f,"nombre").trim(), cor=v(f,"correo").trim(), [tel,telMal]=telLeer(f);
+      if(telMal) return telMal;
       if(nom&&nom!==(a.nombre_reserva||a.nombre)) args.p_nombre=nom;
       if(cor&&cor.toLowerCase()!==(a.correo||"").toLowerCase()) args.p_correo=cor;
       if(tel&&soloDigitos(tel)!==soloDigitos(a.telefono)){ if(!args.p_corregir_ficha) return "El WhatsApp está en la ficha: marca «Corregir también la ficha»."; args.p_telefono=tel; }
@@ -919,24 +921,71 @@ async function reintentarWhatsapp(id){
 }
 // §68 (20/11/2026): al crear o editar una ficha, el WhatsApp es obligatorio salvo «No tiene WhatsApp», y la pregunta
 // «¿Acepta recibir avisos por WhatsApp?» (Sí / No, sin nada marcado de entrada) también. Un «No» queda en la ficha.
+/* País del WhatsApp (01/12/2026): RD (+1) de entrada, sin escribir el código, igual que antes. Con otro país, el área
+   le pone «+código» al número (sin el 0 de delante, salvo Italia) y la base lo guarda en E.164 sin el «+»
+   (bale.normalizar_telefono). Si el número ya trae «+» o «00», se manda tal cual, sea cual sea el país. */
+const TEL_PAISES=[["1","RD, EE. UU., Canadá y Puerto Rico (+1)"],["58","Venezuela (+58)"],["57","Colombia (+57)"],["34","España (+34)"],
+  ["52","México (+52)"],["509","Haití (+509)"],["53","Cuba (+53)"],["51","Perú (+51)"],["507","Panamá (+507)"],["39","Italia (+39)"],
+  ["33","Francia (+33)"],["otro","Otro país (escribe +código)"]];
+// Separa un número guardado («809-555-0101» o «+34612345678») en país y número, para editarlo
+function telPartir(t){
+  t=String(t||"").trim();
+  if(!t.startsWith("+")) return {pais:"1",num:t};
+  const d=t.slice(1).replace(/\D/g,""), p=TEL_PAISES.find(([k])=>k!=="1"&&k!=="otro"&&d.startsWith(k));
+  return p?{pais:p[0],num:d.slice(p[0].length)}:{pais:"otro",num:t};
+}
+function telCampo(valor="",etiqueta="WhatsApp",name="tel"){
+  const {pais,num}=telPartir(valor);
+  return `<div class="tel-pais" data-tel="${name}">
+      <label class="fld">País<select name="${name}-pais">${TEL_PAISES.map(([k,n])=>opt(k,n,k===pais)).join("")}</select></label>
+      <label class="fld">${esc(etiqueta)}<input name="${name}" type="tel" inputmode="tel" autocomplete="off" value="${esc(num)}"></label>
+      <p class="privacy tel-queda" data-tel-queda hidden></p>
+    </div>`;
+}
+// Lo que se manda a la base: [número, null] o [null, mensaje]
+function telLeer(f,name="tel"){
+  const crudo=v(f,name), pais=v(f,`${name}-pais`)||"1";
+  if(!crudo) return ["",null];
+  if(/^(\+|00)/.test(crudo)) return [crudo,null];
+  if(pais==="1") return [crudo,null];
+  if(pais==="otro") return [null,"Con «Otro país», escribe el número con + y el código del país (por ejemplo, +44…)."];
+  let d=crudo.replace(/\D/g,""); if(pais!=="39") d=d.replace(/^0+/,"");
+  return d?["+"+pais+d,null]:[null,"Ese WhatsApp no tiene números."];
+}
+function telActivar(f,name="tel"){
+  const caja=f.querySelector(`[data-tel="${name}"]`); if(!caja) return;
+  const sel=caja.querySelector("select"), inp=caja.querySelector("input"), queda=caja.querySelector("[data-tel-queda]");
+  const pinta=()=>{
+    const p=sel.value;
+    inp.placeholder=p==="1"?"809-000-0000":p==="otro"?"+código y número":`Número sin el +${p}`;
+    const [t]=telLeer(f,name), mostrar=!inp.disabled&&!!inp.value.trim()&&p!=="1"&&!!t;
+    queda.hidden=!mostrar; queda.textContent=mostrar?`Se guarda como ${t.startsWith("00")?"+"+t.slice(2).replace(/\D/g,""):t.replace(/[^\d+]/g,"")}`:"";
+  };
+  sel.addEventListener("change",pinta); inp.addEventListener("input",pinta); pinta();
+  caja._pinta=pinta;
+}
 function waCampos(c=null){
   const sin=!!c&&!c.telefono, r=c?(c.acepta_whatsapp?"si":c.whatsapp_rechazo?"no":""):"";
-  return `<label class="fld">WhatsApp<input name="tel" type="tel" inputmode="tel" placeholder="809-000-0000" value="${esc(c&&c.telefono||"")}"></label>
+  return `${telCampo(c&&c.telefono||"")}
     <label class="check"><input type="checkbox" name="sinwa" ${sin?"checked":""}> No tiene WhatsApp</label>
     <fieldset class="opts wa-preg" data-wa-preg><legend>¿Acepta recibir avisos por WhatsApp?</legend>
       <label class="radio"><input type="radio" name="wa" value="si" ${r==="si"?"checked":""}> Sí</label>
       <label class="radio"><input type="radio" name="wa" value="no" ${r==="no"?"checked":""}> No</label></fieldset>`;
 }
 function waActivar(f){
-  const sin=f.querySelector('[name="sinwa"]'), tel=f.querySelector('[name="tel"]'), preg=f.querySelector("[data-wa-preg]");
+  const sin=f.querySelector('[name="sinwa"]'), tel=f.querySelector('[name="tel"]'), pais=f.querySelector('[name="tel-pais"]'), preg=f.querySelector("[data-wa-preg]");
   if(!sin) return;
-  const pinta=()=>{ tel.disabled=sin.checked; if(sin.checked) tel.value=""; preg.hidden=sin.checked; preg.style.display=sin.checked?"none":""; };
+  telActivar(f);
+  const caja=f.querySelector('[data-tel="tel"]');
+  const pinta=()=>{ tel.disabled=sin.checked; pais.disabled=sin.checked; if(sin.checked) tel.value=""; preg.hidden=sin.checked; preg.style.display=sin.checked?"none":"";
+    if(caja&&caja._pinta) caja._pinta(); };
   sin.addEventListener("change",pinta); pinta();
 }
 // Lo que se manda a la base, o el mensaje si falta algo
 function waLeer(f){
   if(f.querySelector('[name="sinwa"]').checked) return {p_telefono:"",p_sin_whatsapp:true,p_acepta_whatsapp:false};
-  const tel=v(f,"tel"), r=f.querySelector('[name="wa"]:checked');
+  const [tel,mal]=telLeer(f), r=f.querySelector('[name="wa"]:checked');
+  if(mal) return mal;
   if(!tel) return "Escribe su WhatsApp o marca «No tiene WhatsApp».";
   if(!r) return "Responde si acepta avisos por WhatsApp.";
   return {p_telefono:tel,p_sin_whatsapp:false,p_acepta_whatsapp:r.value==="si"};

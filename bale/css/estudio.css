@@ -289,3 +289,7 @@ fieldset.checks legend{font-size:14px;font-weight:600;padding:0;margin-bottom:4p
 [data-ya-pago][hidden],[data-si-transf][hidden],[data-banco-otro][hidden]{display:none}
 .pagos-lista li small .pend{color:var(--brown);font-weight:600}
 .pagos-lista .eacc{margin:0}
+/* WhatsApp con país (01/12/2026): país estrecho al lado del número; en pantallas muy estrechas, uno debajo del otro */
+.tel-pais{display:grid;grid-template-columns:minmax(0,11rem) minmax(0,1fr);gap:0 10px;align-items:end}
+.tel-pais .tel-queda{grid-column:1/-1;margin-top:4px}
+@media (max-width:380px){.tel-pais{grid-template-columns:1fr;gap:12px 0}}
