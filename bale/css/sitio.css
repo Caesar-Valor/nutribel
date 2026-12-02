@@ -328,7 +328,7 @@ body.menu-abierto .barra-movil{display:none}
 .datos div{display:grid;grid-template-columns:minmax(110px,32%) 1fr;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
 .datos dt{font:600 14px/1.7 var(--b-sans);color:var(--muted)}
 .datos dd{margin:0}
-.cacc{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+.cacc{display:flex;flex-direction:column;align-items:flex-start;gap:12px}   /* la nota siempre debajo del botón, en todas las clases */
 .mode{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--brown);margin:0!important}
 .mode::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
 .wa-mode{color:var(--muted)}
@@ -413,9 +413,6 @@ body.menu-abierto .barra-movil{display:none}
 .member .mbio.clamp{display:-webkit-box;-webkit-line-clamp:4;line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .member .biomore{margin-top:6px;padding:8px 0;min-height:44px;background:none;border:0;font:600 14px var(--b-sans);letter-spacing:0;color:var(--b-ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 /* Mapa: un fondo mientras carga (o si no carga) */
-.mapa{position:relative;border-radius:28px;overflow:hidden;border:1px solid var(--line);aspect-ratio:4/3;
-  background:radial-gradient(circle at 50% 46%,var(--brown) 0 7px,transparent 8px),repeating-linear-gradient(45deg,var(--paper) 0 18px,var(--blush) 18px 36px)}
-.mapa iframe{position:relative;display:block;width:100%;height:100%;border:0}
 
 /* ---------- Preguntas: cada una en su píldora ---------- */
 .faq{display:grid;gap:10px;max-width:760px}
@@ -470,7 +467,7 @@ body.menu-abierto .barra-movil{display:none}
 .momento .mtexto > p,.momento .cuerpo-pub{color:var(--muted);margin:0}
 .momento .acciones{margin-top:8px}
 @media (min-width:900px){
-  .momento{grid-template-columns:.8fr 1.2fr}
+  .momento{grid-template-columns:.7fr 1.3fr}   /* columna de texto ancha: el botón cabe en una línea */
   .momento figure{aspect-ratio:auto;min-height:100%}
   .mtexto{padding:28px 24px;justify-content:center}
 }
@@ -542,7 +539,7 @@ body.menu-abierto .barra-movil{display:none}
 .filtros-h select{width:100%;min-width:0;min-height:48px;border:1.5px solid var(--line);background:var(--b-bg);border-radius:12px;padding:10px 12px;color:var(--b-ink);font:500 15px var(--b-sans)}
 .dia-titulo{font-size:22px!important;font-weight:600!important;margin:0 0 12px!important}
 .dia-titulo::first-letter{text-transform:uppercase}
-.filas{list-style:none;margin:0;padding:0;border-top:1px solid var(--line);min-height:300px}   /* reserva el lugar del horario: el pie no salta al cargar */
+.filas{list-style:none;margin:0;padding:0;border-top:1px solid var(--line);min-height:168px}   /* reserva el lugar de dos filas: el pie casi no salta y un día con una sola clase no deja un hueco */
 .crow{display:grid;grid-template-columns:72px 1fr;gap:4px 16px;padding:16px 0;border-bottom:1px solid var(--line);align-items:center}
 @media (min-width:640px){ .crow{grid-template-columns:88px 1fr auto} }
 .crow .tm b{display:block;font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
@@ -772,7 +769,7 @@ dialog.reserva[open]{animation:subir var(--dur-mid) var(--ease-out)}
 }
 /* Título al lado de la entrada */
 @media (min-width:900px){
-  .shead.lado{max-width:none;display:grid;grid-template-columns:5fr 6fr;gap:64px;align-items:end}
+  .shead.lado{max-width:none;display:grid;grid-template-columns:5fr 6fr;gap:64px;align-items:start}
   .shead.lado h2{margin:0}
   .shead.lado p{margin:0}
 }
@@ -836,7 +833,7 @@ dialog.reserva[open]{animation:subir var(--dur-mid) var(--ease-out)}
 .pblock.dest{border-radius:50% 50% 28px 28px/150px 150px 28px 28px;padding-top:72px!important;text-align:center}
 .pbreve .pblock.dest{align-items:center}
 .pblock.dest .badge{background:var(--on-brown);color:var(--brown);align-self:center;margin-bottom:12px!important}
-.pnota-clara{margin-top:24px;display:grid;gap:8px;padding:18px 22px;border-radius:20px;background:var(--paper);border:1px solid var(--line);max-width:820px}
+.pnota-clara{margin-top:24px;display:grid;gap:8px;padding:18px 22px;border-radius:20px;background:var(--paper);border:1px solid var(--line)}
 .pnota-clara p{margin:0;color:var(--b-ink);font-size:16px;max-width:none}
 .pnota-clara a{font-weight:600}
 
@@ -873,7 +870,6 @@ dialog.reserva[open]{animation:subir var(--dur-mid) var(--ease-out)}
 /* Pie: una llamada final y el contacto a un clic */
 .pie-cta{max-width:1120px;margin:0 auto 48px;padding:0 var(--gutter) 40px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:16px 32px;align-items:center;justify-content:space-between}
 .pie-cta p{font:500 clamp(26px,3.2vw,38px)/1.12 var(--b-sans);letter-spacing:-.025em;color:var(--b-ink);margin:0;max-width:20ch}
-.pie-contacto a{color:var(--b-ink)}
 
 /* Ubicación (inicio) */
 .ubic .where{font-size:clamp(20px,2vw,24px)}
@@ -899,10 +895,8 @@ body:has(dialog[open]) .barra-movil{display:none}
 
 /* Inicio, clases: si quedan impares, la última ocupa las dos columnas en horizontal (sin huecos) */
 @media (min-width:900px){
-  .cl-item:last-child:nth-child(odd){grid-column:1/-1;grid-template-columns:180px minmax(0,1fr)}
-  .cl-item:last-child:nth-child(odd) .cl-tx{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);column-gap:48px;align-items:start}
-  .cl-item:last-child:nth-child(odd) .cl-tx > :not(.cl-datos){grid-column:1}
-  .cl-item:last-child:nth-child(odd) .cl-datos{grid-column:2;grid-row:1 / span 6;padding-top:6px}
+  .cl-item:last-child:nth-child(odd){grid-column:1/-1}
+  .cl-item:last-child:nth-child(odd) .cl-tx{max-width:62ch}   /* misma composición que las demás clases, solo más ancha */
 }
 .cl-datos{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
 /* Inicio, precios: las tres alineadas por arriba, por el título y por el monto; el arco crece solo hacia arriba */
@@ -916,16 +910,21 @@ body:has(dialog[open]) .barra-movil{display:none}
 @media print{ [data-reveal],[data-reveal].por-ver{opacity:1!important;transform:none!important} .member[data-reveal] .mph{clip-path:none!important} }
 /* Te esperamos en balé: el mapa solo carga al tocarlo */
 .ubic-mapa{position:relative;margin:0;border-radius:28px;overflow:hidden;border:1px solid var(--line);aspect-ratio:4/3;width:100%;
-  background:radial-gradient(circle at 50% 44%,var(--brown) 0 8px,transparent 9px),repeating-linear-gradient(45deg,var(--paper) 0 18px,var(--blush) 18px 36px)}
+  background-color:var(--paper);
+  background-image:
+    radial-gradient(circle at 50% 38%,var(--brown) 0 9px,color-mix(in srgb,var(--brown) 18%,transparent) 10px 22px,transparent 23px),
+    linear-gradient(28deg,transparent 47%,var(--line) 47% 53%,transparent 53%),
+    linear-gradient(-62deg,transparent 30%,var(--line) 30% 33%,transparent 33%),
+    linear-gradient(-62deg,transparent 68%,var(--line) 68% 70.5%,transparent 70.5%),
+    linear-gradient(90deg,transparent 18%,var(--line) 18% 19.5%,transparent 19.5%),
+    linear-gradient(0deg,transparent 22%,color-mix(in srgb,var(--line) 70%,transparent) 22% 23.5%,transparent 23.5%),
+    linear-gradient(140deg,var(--blush) 0 22%,transparent 22%)}
 .ubic-mapa{display:grid;place-items:center;padding-top:72px}
-.ubic-mapa .btn{background:var(--b-bg)}
+.ubic-mapa .btn{background:var(--paper);gap:8px}
+.ubic-mapa .btn svg{width:18px;height:18px}
 .ubic-mapa iframe{display:block;width:100%;height:100%;border:0}
 .ubic-mapa .nota-mapa{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:13px;color:var(--muted);margin:0;max-width:none}
 @media (min-width:900px){ .ubic{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center;gap:56px} }
-/* Comunidad: el botón de la tarjeta, a todo el ancho de la tarjeta y en una línea */
-.momento > .acciones{grid-column:1/-1;margin:0;padding:0 20px 22px}
-.momento > .acciones .btn{width:100%;font-size:15px;white-space:nowrap}
-@media (min-width:900px){ .momento > .acciones{padding:0 24px 24px} }
 .cl-datos p{margin:0;max-width:none}
 /* Teléfono estrecho: los 7 días con 44 px de ancho (menos margen lateral del calendario) */
 @media (max-width:479px){
@@ -980,7 +979,7 @@ body:has(dialog[open]) .barra-movil{display:none}
 .re-no{margin-top:28px}
 
 /* ---------- Conversación de alumnas (comunidad.html, 13/11/2026; apagada por ajuste) ---------- */
-.foro{max-width:760px}
+.foro > *{max-width:760px}   /* alineada a la izquierda como las demás secciones; el texto, angosto */
 .foro-intro{color:var(--muted);margin-top:0}
 .foro-reglas{border:1.5px solid var(--line);border-radius:16px;padding:20px;background:var(--paper)}
 .foro-reglas h3{margin-top:0}
@@ -997,3 +996,52 @@ body:has(dialog[open]) .barra-movil{display:none}
 .foro-coms p{margin:0;font-size:15px;overflow-wrap:anywhere}
 .foro-com{margin-top:12px}
 .foro .cmeta{color:var(--muted);font-size:13px}
+
+/* ---------- Pulido de diciembre de 2026 (revisión de diseño) ---------- */
+/* Reservar: el botón de la cabecera también marca la página actual */
+.cab-reservar[aria-current="page"]{box-shadow:0 0 0 2px var(--b-bg),0 0 0 4px var(--brown)}
+/* En la página de reservar no se repite la llamada «Reserva tu primera clase» */
+body[data-page="reservar"] .pie-cta{display:none}
+/* Pie: el horario es un dato, no un enlace; todos los enlaces del mismo color; en el teléfono, columnas de dos */
+.pie .pie-dato{min-height:0;color:var(--b-ink);font-size:14px;margin-bottom:4px}
+@media (max-width:767px){
+  .pie-in{grid-template-columns:1fr 1fr;gap:28px 20px}
+  .pie-marca,.pie-contacto{grid-column:1/-1}   /* el WhatsApp no se corta; Clases y balé lado a lado */
+}
+/* Precios: la nota de cada bloque va debajo del título; individual e infantil a la izquierda, membresías a la derecha */
+.pblock .psub{margin:-6px 0 12px;font-size:14px;color:var(--muted)}
+@media (min-width:900px){
+  .prices{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-areas:"ind mem" "kid mem"}
+  .prices > :nth-child(1){grid-area:ind}
+  .prices > :nth-child(2){grid-area:mem}
+  .prices > :nth-child(3){grid-area:kid}
+}
+/* El estudio: la historia dentro de la cabecera; el letrero en arco solo en el teléfono (en escritorio va en la cabecera) */
+.phead .historia{margin-top:20px}
+.phead .historia p{max-width:60ch}
+.estfoto.solo-movil{display:block;margin:0 auto 48px;padding:0}
+@media (min-width:900px){ .estfoto.solo-movil{display:none} }
+.sala-card figure img[src*="sala-espacios"]{object-position:40% 50%}
+/* Equipo: «Leer más» corta con un fundido, no con «…» a media palabra */
+.member .mbio.clamp{display:block;-webkit-line-clamp:unset;line-clamp:none;max-height:calc(1.55em * 4);overflow:hidden;
+  -webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
+/* Comunidad: el botón de la tarjeta va con el texto, como las publicaciones de la base de datos */
+.momento .mtexto .acciones .btn{font-size:15px;padding-left:16px;padding-right:16px;white-space:nowrap;width:100%}   /* en el teléfono, a todo el ancho y en una línea (como antes) */
+@media (min-width:900px){ .momento .mtexto .acciones .btn{width:auto} }
+/* Comunidad, teléfono: la fecha a un lado del título y el resto del texto a todo el ancho (antes la columna de la fecha lo apretaba) */
+@media (max-width:639px){
+  .actividad{display:block;padding:20px}
+  .actividad .afecha{float:left;width:60px;height:68px;margin:2px 14px 8px 0}
+  .actividad .afecha b{font-size:24px}
+  .actividad :is(.acciones,.cuerpo-pub,ul,.afoto){clear:left}
+  .actividad :is(h3,.ameta){display:flow-root}   /* el título y la fecha no se meten debajo de la fecha */
+}
+/* Comunidad: si los momentos quedan impares, el último ocupa todo el ancho (foto a la izquierda, texto a la derecha) */
+@media (min-width:700px){
+  .momentos > .momento:last-child:nth-child(odd){grid-column:1/-1}
+  .momentos > .momento:last-child:nth-child(odd):has(> figure){grid-template-columns:minmax(0,1fr) minmax(0,2fr);min-height:240px}
+  .momentos > .momento:last-child:nth-child(odd) > figure{aspect-ratio:auto;min-height:240px;position:relative}   /* la altura la pone el texto, no la foto */
+  .momentos > .momento:last-child:nth-child(odd) > figure img{position:absolute;inset:0}
+  .momentos > .momento:last-child:nth-child(odd) .mtexto{justify-content:center;padding:28px 32px}
+  .momentos > .momento:last-child:nth-child(odd) .mtexto > *{max-width:62ch}
+}

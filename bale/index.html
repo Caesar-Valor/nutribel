@@ -29,7 +29,7 @@
 <link rel="preload" as="image" type="image/webp" href="video/bale-hero-vertical-poster.webp" media="(max-aspect-ratio:4/5)" fetchpriority="high">
 <link rel="preload" as="image" type="image/webp" href="video/bale-hero-horizontal-poster.webp" media="(min-aspect-ratio:4/5)" fetchpriority="high">
 <link rel="stylesheet" href="css/base.css?v=3c66c5f9">
-<link rel="stylesheet" href="css/sitio.css?v=fbe05ac0">
+<link rel="stylesheet" href="css/sitio.css?v=0d79f541">
 <script src="js/core.js?v=75e2696e" defer></script>
 <script src="js/sitio.js?v=14ba01c2" defer></script>
 <script src="js/sistema.js?v=1aee7dc8" defer></script>
@@ -80,6 +80,19 @@
     <div class="pacc entra" style="--e:3">
       <a class="btn claro brillo" href="reservar.html?primera=1">Reserva tu primera clase</a>
       <a class="btn fantasma" href="reservar.html">Ver horario</a>
+    </div>
+  </div>
+</section>
+
+<section class="sec papel" aria-labelledby="t-proxima">
+  <div class="cont dos centrado">
+    <header class="shead" data-reveal>
+      <h2 id="t-proxima">La próxima clase con lugar</h2>
+      <p>En las clases de barra eliges tu lugar en la sala. La reserva se confirma al momento.</p>
+      <a class="btn texto" href="reservar.html">Ver el horario de la semana</a>
+    </header>
+    <div class="proxima-tarjeta" id="proxima" aria-live="polite">
+      <p class="pcarga">Buscando la próxima clase…</p>
     </div>
   </div>
 </section>
@@ -184,20 +197,7 @@
 </div></div>
 </section>
 
-<section class="sec papel" aria-labelledby="t-proxima">
-  <div class="cont dos centrado">
-    <header class="shead" data-reveal>
-      <h2 id="t-proxima">La próxima clase con lugar</h2>
-      <p>En las clases de barra eliges tu lugar en la sala. La reserva se confirma al momento.</p>
-      <a class="btn texto" href="reservar.html">Ver el horario de la semana</a>
-    </header>
-    <div class="proxima-tarjeta" id="proxima" aria-live="polite">
-      <p class="pcarga">Buscando la próxima clase…</p>
-    </div>
-  </div>
-</section>
-
-<section class="sec" aria-labelledby="t-planes">
+<section class="sec papel" aria-labelledby="t-planes">
   <div class="cont">
     <header class="shead" data-reveal>
       <h2 id="t-planes">Elige tu ritmo</h2>
@@ -221,19 +221,15 @@
     <div class="carrusel" role="region" aria-label="Momentos de la comunidad" tabindex="0"><ul class="momentos" role="list"><li class="momento">
   <figure><img src="img/girls-day-out.webp" srcset="img/girls-day-out-480.webp 480w, img/girls-day-out-800.webp 800w, img/girls-day-out.webp 1200w" sizes="(min-width:700px) 240px, 82vw" alt="Mujeres haciendo pilates sobre colchonetas rosadas en el césped, frente a una tarima con globos" width="1200" height="1500" loading="lazy" decoding="async"></figure>
   <div class="mtexto"><span class="kick">Así fue · 29 de agosto</span><h3>Girls Day Out</h3><p>Una mañana de pilates al aire libre con la comunidad balé.</p></div>
-  
 </li><li class="momento">
   <figure><img src="img/barre-tini-party.webp" srcset="img/barre-tini-party-480.webp 480w, img/barre-tini-party-800.webp 800w, img/barre-tini-party.webp 1200w" sizes="(min-width:700px) 240px, 82vw" alt="Globos rosados y bolas de disco plateadas sobre el piso de madera del estudio" width="1200" height="1500" loading="lazy" decoding="async"></figure>
-  <div class="mtexto"><span class="kick">Celebraciones</span><h3>Barre-tini Party</h3><p>Celebra tu cumpleaños en balé con tus amigos.</p></div>
-  <div class="acciones"><button class="btn line" type="button" data-wa="Hola, balé. Quiero preguntar por una Barre-tini Party para celebrar un cumpleaños.">Pregunta por tu Barre-tini Party</button></div>
+  <div class="mtexto"><span class="kick">Celebraciones</span><h3>Barre-tini Party</h3><p>Celebra tu cumpleaños en balé con tus amigos.</p><div class="acciones"><button class="btn line" type="button" data-wa="Hola, balé. Quiero preguntar por una Barre-tini Party para celebrar un cumpleaños.">Pregunta por tu Barre-tini Party</button></div></div>
 </li><li class="momento">
   <figure><img src="img/rio.webp" srcset="img/rio-480.webp 480w, img/rio-800.webp 800w, img/rio.webp 1200w" sizes="(min-width:700px) 240px, 82vw" alt="Cachorro marrón y blanco en brazos de una alumna con medias antideslizantes" width="1200" height="1500" loading="lazy" decoding="async"></figure>
   <div class="mtexto"><span class="kick">Team balé</span><h3>Conoce a Río</h3><p>El nuevo integrante del team balé.</p></div>
-  
 </li><li class="momento">
   <figure><img src="img/balexnutribel-matcha.webp" srcset="img/balexnutribel-matcha-480.webp 480w, img/balexnutribel-matcha-800.webp 800w, img/balexnutribel-matcha.webp 1200w" sizes="(min-width:700px) 240px, 82vw" alt="Vaso de matcha con hielo y hojas de menta junto a los logos de NutriBEL y balé" width="1200" height="1500" loading="lazy" decoding="async"></figure>
   <div class="mtexto"><span class="kick">Colaboración</span><h3>Balé × NutriBEL</h3><p>Movimiento y buena comida en el mismo edificio: el matcha de la colaboración balé × NutriBEL, para después de clase.</p></div>
-  
 </li></ul></div>
     <div class="acciones fin"><a class="btn texto" href="comunidad.html">Ver la comunidad</a></div>
   </div>
@@ -252,60 +248,7 @@
 </div></div>
 </section>
 
-<section class="sec papel" aria-labelledby="t-equipo">
-  <div class="cont">
-    <header class="shead" data-reveal>
-      <h2 id="t-equipo">Nuestro equipo</h2>
-      <p>Instructoras especializadas en ballet clásico, Pilates Reformer y barre. Clases cercanas, profesionales y con mucha energía.</p>
-    </header>
-    <ul class="team" role="list"><li class="member" data-reveal style="--r:0">
-  <div class="mph"><img src="img/equipo/marifer.webp" alt="María Fernanda Pimentel, ceo de balé" width="800" height="1000" loading="lazy" decoding="async"></div>
-  <div class="mtx">
-    <h3>María Fernanda Pimentel</h3><p class="nick">«Marifer»</p>
-    <p class="role">CEO</p>
-    <p class="types">Hot Barre y Barre Flow</p>
-    
-  </div>
-</li><li class="member" data-reveal style="--r:1">
-  <div class="mph"><img src="img/equipo/lynette.webp" alt="Lynette Peralta, instructora de balé" width="800" height="1000" loading="lazy" decoding="async"></div>
-  <div class="mtx">
-    <h3>Lynette Peralta</h3>
-    <p class="role">Instructora</p>
-    <p class="types">Barre Flex</p>
-    
-  </div>
-</li><li class="member" data-reveal style="--r:2">
-  <div class="mph"><img src="img/equipo/rusmairy.webp" alt="Rusmairy Mercado Ortega, instructora de balé" width="800" height="1000" loading="lazy" decoding="async"></div>
-  <div class="mtx">
-    <h3>Rusmairy Mercado Ortega</h3>
-    <p class="role">Instructora</p>
-    <p class="types">Ballet niñas</p>
-    
-  </div>
-</li><li class="member" data-reveal style="--r:3">
-  <div class="mph"><img src="img/equipo/viviana.webp" alt="Viviana Medina Sánchez, instructora de balé" width="800" height="1000" loading="lazy" decoding="async"></div>
-  <div class="mtx">
-    <h3>Viviana Medina Sánchez</h3>
-    <p class="role">Instructora</p>
-    <p class="types">Pilates Reformer</p>
-    
-  </div>
-</li></ul>
-    <div class="acciones fin"><a class="btn texto" href="nosotras.html#equipo">Conoce al equipo</a></div>
-  </div>
-</section>
-
-<section class="sec" aria-labelledby="t-faq">
-  <div class="cont faq-lado">
-    <header class="shead" data-reveal>
-      <h2 id="t-faq">Antes de tu primera clase</h2>
-      <a class="btn texto" href="preguntas.html">Todas las preguntas</a>
-    </header>
-    <div class="faq"><details><summary>¿Necesito experiencia en ballet?</summary><div><p>No. El barre se adapta a todos los niveles y trabaja todo el cuerpo sin necesidad de experiencia previa en ballet. Los sábados de Hot Barre son sesiones de primera clase.</p></div></details><details><summary>¿Qué llevo?</summary><div><p>Ropa cómoda, una botella de agua y medias antideslizantes, que son obligatorias por tu seguridad. Si no tienes, las puedes comprar en el estudio.</p></div></details><details><summary>¿Cómo reservo?</summary><div><p>En el horario, elige el día y la clase y pulsa «Reservar». En las clases de barra escoges tu lugar; luego dejas tu nombre, tu WhatsApp y tu correo, y la reserva queda confirmada al momento: te llega un correo con el enlace para verla o cancelarla. El ballet de niñas es por inscripción: pulsa «Inscripción» y te enviamos el formulario por WhatsApp.</p></div></details><details><summary>¿Cómo cancelo?</summary><div><p>Con el enlace «Ver o cancelar mi reserva» del correo, o escríbenos por WhatsApp. Si cancelas el mismo día de la clase, se aplica un cargo de RD$300 por cancelación tardía.</p></div></details><details><summary>¿Cómo pago?</summary><div><p>Por transferencia (en la confirmación salen los datos y, cuando transfieras, pulsas «Ya transferí») o con tarjeta: pulsa «Pagar con tarjeta» y el cobro te llega por WhatsApp de CardNET a nombre de NUTRIBEL NUTRICION PERSONALIZADA Y BIENESTAR. Las membresías se pagan igual.</p></div></details><details><summary>¿Puedo regalar clases?</summary><div><p>Sí. Cualquier paquete puede ser un certificado de regalo, en digital o impreso. Escríbenos por WhatsApp.</p></div></details></div>
-  </div>
-</section>
-
-<section class="sec suave" aria-labelledby="t-ubic">
+<section class="sec papel" aria-labelledby="t-ubic">
   <div class="cont ubic">
     <div>
       <h2 id="t-ubic">Te esperamos en balé</h2>
@@ -319,7 +262,7 @@
     </div>
     <!-- El mapa solo se carga al tocarlo: al abrir la página no se pide nada a terceros -->
     <figure class="ubic-mapa" data-mapa="https://www.google.com/maps?q=C.%20Jos%C3%A9%20Horacio%20Rodr%C3%ADguez%20%2330%2C%20frente%20al%20Country%20Club%2C%20La%20Vega%2C%20La%20Vega%2C%20Rep%C3%BAblica%20Dominicana&amp;output=embed">
-      <button class="btn line" type="button" data-ver-mapa>Ver el mapa</button>
+      <button class="btn line" type="button" data-ver-mapa><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.7-6.5-11a6.5 6.5 0 0 1 13 0c0 5.3-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>Ver el mapa</button>
       <p class="nota-mapa">Se carga desde Google Maps al tocarlo.</p>
     </figure>
   </div>

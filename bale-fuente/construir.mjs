@@ -59,7 +59,7 @@ function horarioDe(cl) {
   const mins = [...new Set(lista.map((c) => Math.round((toH(c.fin) - toH(c.inicio)) * 60)))].sort((a, b) => a - b);
   const insts = [...new Set(lista.map((c) => c.instructora))];
   const porDia = {};
-  for (const c of lista) (porDia[c.dia] = porDia[c.dia] || []).push(hora(c.inicio) + (c.edad ? ` (${c.edad})` : ''));
+  for (const c of lista) (porDia[c.dia] = porDia[c.dia] || []).push(hora(c.inicio).replace(/ /g, '\u00a0') + (c.edad ? `\u00a0(${c.edad.replace(/ /g, '\u00a0')})` : '')); // el grupo de edad no se corta
   return { lista, mins, insts, dias: Object.entries(porDia).map(([d, hs]) => `${DIAS[d]}: ${hs.join(', ')}`) };
 }
 const instr = (n) => B.instructoras.find((i) => i.nombre === n) || { nombre: n, completo: n };
@@ -85,8 +85,7 @@ const equipo = (conBio) => `<ul class="team" role="list">${B.instructoras.map((p
 const momentos = (pagina) => {
   const lista = `<ul class="momentos" role="list">${(C.momentos || []).map((k, i) => `<li class="momento"${pagina && i ? ' data-reveal' : ''}>
   ${k.foto ? `<figure>${img({ src: k.foto, alt: k.alt }, '(min-width:700px) 240px, 82vw', pagina && !i ? { lazy: false, prioridad: true } : {})}</figure>` : ''}
-  <div class="mtexto">${k.kick ? `<span class="kick">${esc(k.kick)}${k.fecha_texto ? ` · ${esc(k.fecha_texto)}` : ''}</span>` : ''}<h3>${esc(k.titulo)}</h3><p>${esc(k.texto)}</p></div>
-  ${k.mensaje ? `<div class="acciones"><button class="btn line" type="button" ${wa(k.mensaje)}>${esc(k.boton)}</button></div>` : ''}
+  <div class="mtexto">${k.kick ? `<span class="kick">${esc(k.kick)}${k.fecha_texto ? ` · ${esc(k.fecha_texto)}` : ''}</span>` : ''}<h3>${esc(k.titulo)}</h3><p>${esc(k.texto)}</p>${k.mensaje ? `<div class="acciones"><button class="btn line" type="button" ${wa(k.mensaje)}>${esc(k.boton)}</button></div>` : ''}</div>
 </li>`).join('')}</ul>`;
   return pagina ? lista : `<div class="carrusel" role="region" aria-label="Momentos de la comunidad" tabindex="0">${lista}</div>`;
 };
@@ -208,20 +207,19 @@ const bloques = {
     const quiero = (it) => wa(`Hola, balé. Quiero ${it.nombre}${it.detalle && it.detalle.length < 45 ? `, ${it.detalle}` : ''} (${dinero(it.precio)}). ¿Cómo hago el pago?`);
     return `<div class="prices">
   <article class="pblock" aria-labelledby="t-ind" data-reveal>
-    <span class="kick">${esc(I.nota)}</span>
     <h2 id="t-ind">${esc(I.titulo)}</h2>
+    <p class="psub">${esc(I.nota)}</p>
     <ul class="plist" role="list">${I.items.map((it) => `<li><span class="pn">${esc(it.nombre)}</span><b>${esc(dinero(it.precio))}</b>${reservaDe(it)}</li>`).join('')}</ul>
   </article>
   <article class="pblock" aria-labelledby="t-mem" data-reveal>
-    <span class="kick">${esc(M.nota)}</span>
     <h2 id="t-mem">${esc(M.titulo)}</h2>
-    <ul class="plist" role="list">${M.items.map((it) => `<li${it.destacado ? ' class="star"' : ''}><span class="pn">${esc(it.nombre)}<small>${esc(it.detalle)}</small></span><b>${esc(dinero(it.precio))}</b><button class="btn sm" type="button" ${quiero(it)}>La quiero<span class="sr-only">: ${esc(it.nombre)}, ${esc(it.detalle)}</span></button></li>`).join('')}</ul>
+    <p class="psub">${esc(M.nota)}</p>
+    <ul class="plist" role="list">${M.items.map((it) => `<li${it.destacado ? ' class="star"' : ''}><span class="pn">${esc(it.nombre)}<small>${esc(it.detalle)}</small></span><b>${esc(dinero(it.precio))}</b><button class="btn sm${it.destacado ? '' : ' line'}" type="button" ${quiero(it)}>La quiero<span class="sr-only">: ${esc(it.nombre)}, ${esc(it.detalle)}</span></button></li>`).join('')}</ul>
     ${M.aviso ? `<p class="pnote">${esc(M.aviso)}</p>` : ''}
   </article>
   <article class="pblock" aria-labelledby="t-kid" data-reveal>
-    <span class="kick">${esc(K.edades)}</span>
     <h2 id="t-kid">${esc(K.titulo)}</h2>
-    <p class="kname">${esc(K.nombre)}</p>
+    <p class="psub">${esc(K.nombre)} · ${esc(K.edades)}</p>
     <ul class="plist" role="list"><li><span class="pn">Inscripción</span><b>${esc(dinero(K.inscripcion))}</b></li><li><span class="pn">Mensualidad</span><b>${esc(dinero(K.mensualidad))}</b></li></ul>
     <button class="btn" type="button" ${wa(inscribir)}>Pedir la inscripción</button>
     <h3 class="sub">${esc(K.accesorios_titulo)}</h3>
@@ -232,7 +230,6 @@ const bloques = {
 ${S ? `<article class="socks" id="medias" aria-labelledby="t-medias" data-reveal>
   <div class="mpair">${S.items.map((it) => `<figure>${it.foto ? `<img src="${esc(it.foto)}" srcset="${esc(it.foto.replace(/\.webp$/, '-400.webp'))} 400w, ${esc(it.foto)} 720w" sizes="(min-width:900px) 240px, 42vw" width="720" height="720" loading="lazy" decoding="async" alt="${esc(it.alt || `Medias antideslizantes ${it.nombre.toLowerCase()}`)}">` : ''}<figcaption><span>${esc(it.nombre)}</span><b>${esc(dinero(it.precio))}</b></figcaption></figure>`).join('')}</div>
   <div>
-    <span class="kick">Obligatorias</span>
     <h2 id="t-medias">${esc(S.titulo)}</h2>
     <p>${esc(S.texto)}</p>
     <button class="btn" type="button" ${wa(`Hola, balé. Quiero pedir medias antideslizantes (${S.items.map((it) => `${it.nombre.toLowerCase()} ${dinero(it.precio)}`).join(' / ')}). ¿Cómo hago el pago?`)}>${esc(S.boton || 'Pedir mis medias')}</button>
@@ -240,7 +237,6 @@ ${S ? `<article class="socks" id="medias" aria-labelledby="t-medias" data-reveal
 </article>` : ''}
 <div class="pinfo">
   <article class="pcaja" aria-labelledby="t-pago" data-reveal>
-    <span class="kick">Pago</span>
     <h2 id="t-pago">Cómo pagar</h2>
     <ul class="lista">
       <li><b>Transferencia.</b> Los datos salen en la confirmación de tu reserva. Cuando transfieras, pulsa «Ya transferí» y el estudio la confirma.</li>
@@ -248,7 +244,6 @@ ${S ? `<article class="socks" id="medias" aria-labelledby="t-medias" data-reveal
     </ul>
   </article>
   <article class="pcaja" aria-labelledby="t-cancel" data-reveal>
-    <span class="kick">Cancelación</span>
     <h2 id="t-cancel">Si cancelas</h2>
     <p>${esc(CFG.cancelacion.texto)} Antes de ese día, cancelas sin costo desde el enlace de tu reserva.</p>
   </article>
@@ -256,7 +251,6 @@ ${S ? `<article class="socks" id="medias" aria-labelledby="t-medias" data-reveal
 <article class="gift" aria-labelledby="t-regalo" data-reveal>
   <div class="gcard" aria-hidden="true"><img src="img/bale-logo-transparente.webp" alt="" width="1040" height="538" loading="lazy" decoding="async"><span>Certificado de regalo</span><i></i></div>
   <div>
-    <span class="kick">Certificado de regalo</span>
     <h2 id="t-regalo">${esc(G.titulo)}</h2>
     <p>${esc(G.texto)}</p>
     <button class="btn" type="button" ${wa(G.mensaje)}>${esc(G.boton)}</button>
@@ -280,7 +274,7 @@ ${S ? `<article class="socks" id="medias" aria-labelledby="t-medias" data-reveal
     const prox = (C.proximos || []).filter((e) => e.fecha >= hoy).sort((a, b) => a.fecha.localeCompare(b.fecha));
     return `${prox.length ? `<section class="csec" aria-labelledby="t-prox"><h2 id="t-prox">Próximas actividades</h2><ul class="actividades" role="list">${prox.map((e) => {
       const [, m, d] = e.fecha.split('-').map(Number);
-      return `<li class="actividad"><p class="afecha" aria-hidden="true"><b>${d}</b><span>${MESES[m - 1].slice(0, 3)}</span></p><div><span class="kick">Próximo evento</span><h3>${esc(e.titulo)}</h3><p class="ameta">${d} de ${MESES[m - 1]}${e.hora ? ` · ${esc(hora(e.hora))}` : ''}${e.precio != null ? ` · ${esc(dinero(e.precio))}` : ''}</p><p>${esc(e.texto)}</p>${e.mensaje ? `<button class="btn sm" type="button" ${wa(e.mensaje)}>${esc(e.boton || 'Reservar por WhatsApp')}</button>` : ''}</div></li>`;
+      return `<li class="actividad"><p class="afecha" aria-hidden="true"><b>${d}</b><span>${MESES[m - 1].slice(0, 3)}</span></p><div><h3>${esc(e.titulo)}</h3><p class="ameta">${d} de ${MESES[m - 1]}${e.hora ? ` · ${esc(hora(e.hora))}` : ''}${e.precio != null ? ` · ${esc(dinero(e.precio))}` : ''}</p><p>${esc(e.texto)}</p>${e.mensaje ? `<button class="btn sm" type="button" ${wa(e.mensaje)}>${esc(e.boton || 'Reservar por WhatsApp')}</button>` : ''}</div></li>`;
     }).join('')}</ul></section>` : `<section class="csec"><p class="vacio-com">Pronto anunciamos la próxima actividad. <a href="${esc(CFG.instagram)}" target="_blank" rel="noopener">Síguenos en Instagram</a>.</p></section>`}
 <section class="csec" aria-labelledby="t-mom"><h2 id="t-mom">Momentos</h2>${momentos(true)}</section>`;
   },
@@ -381,7 +375,7 @@ function pagina(nombre, fuente) {
   if (!m) throw new Error(`${nombre}: falta la cabecera <!--@ {...} @-->`);
   const meta = Object.assign({ ruta: nombre }, JSON.parse(m[1]));
   const cuerpo = rellenar(fuente.slice(m[0].length), {});
-  const vars = { menu: enlaces(meta.actual), actual: meta.actual || '' };
+  const vars = { menu: enlaces(meta.actual), actual: meta.actual || '', 'reservar-actual': meta.actual === 'reservar' ? ' aria-current="page"' : '' };
   return `<!DOCTYPE html>
 <!-- Generado por bale-fuente/construir.mjs desde bale-fuente/paginas/${nombre}: no lo edites aquí (ver bale/COMO-ACTUALIZAR.md) -->
 <html lang="es">

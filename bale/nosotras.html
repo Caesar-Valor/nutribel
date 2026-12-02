@@ -27,7 +27,7 @@
 <link rel="icon" href="img/bale-favicon.png">
 <link rel="preload" href="fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/base.css?v=3c66c5f9">
-<link rel="stylesheet" href="css/sitio.css?v=fbe05ac0">
+<link rel="stylesheet" href="css/sitio.css?v=0d79f541">
 <script src="js/core.js?v=75e2696e" defer></script>
 <script src="js/sitio.js?v=14ba01c2" defer></script>
 </head>
@@ -57,17 +57,13 @@
   <div class="phead-tx">
     <h1>Balé Studio</h1>
     <span class="cinta" aria-hidden="true"></span>
-  </div>
-  <figure class="phead-foto"><img src="img/sala-espacios-800.webp" srcset="img/sala-espacios-800.webp 800w, img/sala-espacios-1200.webp 1200w" sizes="(min-width:900px) 560px, 1px" alt="La sala de barre de balé: barras negras frente al espejo, lugares numerados y piso de madera clara" width="800" height="412" loading="eager" decoding="async"></figure>
-</header>
-<section class="sec arriba" aria-label="Nuestra historia">
-  <div class="cont best">
     <div class="historia grande"><p>Balé Studio nace en el corazón de La Vega de la unión de dos pasiones: la nutrición y el movimiento. Una médica nutrióloga y una comunicadora corporativa crearon un espacio de bienestar integral donde mujeres y niñas descubren el placer de ejercitarse y fortalecer su cuerpo.</p><p>Más que un estudio de ejercicio, balé es una comunidad donde cada mujer y cada niña encuentra un espacio para crecer, sentirse fuerte, conectar consigo misma y disfrutar del movimiento.</p></div>
-    <figure class="estfoto">
-      <img src="img/estudio-logo.webp" srcset="img/estudio-logo-480.webp 480w, img/estudio-logo-800.webp 800w, img/estudio-logo.webp 1200w" sizes="(min-width:900px) 400px, 80vw" alt="Logo de balé en la pared del estudio: Barre, Ballet &amp; Pilates" width="1200" height="1500" decoding="async">
-    </figure>
   </div>
-</section>
+  <figure class="phead-foto"><img src="img/estudio-logo-800.webp" srcset="img/estudio-logo-480.webp 480w, img/estudio-logo-800.webp 800w" sizes="(min-width:900px) 280px, 1px" alt="Logo de balé en la pared del estudio: Barre, Ballet &amp; Pilates" width="800" height="1000" loading="eager" decoding="async"></figure>
+</header>
+<figure class="estfoto solo-movil">
+  <img src="img/estudio-logo-800.webp" srcset="img/estudio-logo-480.webp 480w, img/estudio-logo-800.webp 800w" sizes="80vw" alt="" width="1200" height="1500" loading="lazy" decoding="async">
+</figure>
 
 <section class="sec papel" aria-labelledby="t-salas">
   <div class="cont">
@@ -76,7 +72,7 @@
     </header>
     <div class="salas">
       <article class="sala-card" data-reveal>
-        <figure><img src="img/barras-nuevas.webp" srcset="img/barras-nuevas-480.webp 480w, img/barras-nuevas-800.webp 800w, img/barras-nuevas.webp 1200w" sizes="(min-width:1024px) 460px, 92vw" alt="Sala de barre de balé: barras negras con los lugares numerados en círculos crema y piso de madera clara" width="1200" height="1500" loading="lazy" decoding="async"></figure>
+        <figure><img src="img/sala-espacios-800.webp" srcset="img/sala-espacios-800.webp 800w, img/sala-espacios-1200.webp 1200w" sizes="(min-width:1024px) 460px, 92vw" alt="La sala de barre de balé: barras negras frente al espejo, lugares numerados y piso de madera clara" width="800" height="412" loading="lazy" decoding="async"></figure>
         <div>
           <h3>La sala de barre</h3>
           <p>16 lugares numerados: la barra del espejo (9 a 16), la del fondo (7 y 8) y tres barras de adelante (1 a 6). Al reservar eliges el tuyo sobre la foto de la sala.</p>
@@ -136,7 +132,7 @@
 </section>
 
 <section class="sec suave" id="ubicacion" aria-labelledby="t-ubic">
-  <div class="cont dos centrado">
+  <div class="cont ubic">
     <div>
       <h2 id="t-ubic">Te esperamos en balé</h2>
       <p class="where">En el edificio de NutriBEL</p>
@@ -147,9 +143,11 @@
         <a class="btn line" href="https://wa.me/18496386337" target="_blank" rel="noopener">WhatsApp</a>
       </div>
     </div>
-    <div class="mapa">
-      <iframe title="Mapa: balé en La Vega" src="https://www.google.com/maps?q=C.%20Jos%C3%A9%20Horacio%20Rodr%C3%ADguez%20%2330%2C%20frente%20al%20Country%20Club%2C%20La%20Vega%2C%20La%20Vega%2C%20Rep%C3%BAblica%20Dominicana&amp;output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" width="600" height="420"></iframe>
-    </div>
+    <!-- Como en la portada: el mapa solo se carga al tocarlo -->
+    <figure class="ubic-mapa" data-mapa="https://www.google.com/maps?q=C.%20Jos%C3%A9%20Horacio%20Rodr%C3%ADguez%20%2330%2C%20frente%20al%20Country%20Club%2C%20La%20Vega%2C%20La%20Vega%2C%20Rep%C3%BAblica%20Dominicana&amp;output=embed">
+      <button class="btn line" type="button" data-ver-mapa><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.7-6.5-11a6.5 6.5 0 0 1 13 0c0 5.3-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>Ver el mapa</button>
+      <p class="nota-mapa">Se carga desde Google Maps al tocarlo.</p>
+    </figure>
   </div>
 </section>
 </main>

@@ -37,6 +37,19 @@
   </div>
 </section>
 
+<section class="sec papel" aria-labelledby="t-proxima">
+  <div class="cont dos centrado">
+    <header class="shead" data-reveal>
+      <h2 id="t-proxima">La próxima clase con lugar</h2>
+      <p>En las clases de barra eliges tu lugar en la sala. La reserva se confirma al momento.</p>
+      <a class="btn texto" href="reservar.html">Ver el horario de la semana</a>
+    </header>
+    <div class="proxima-tarjeta" id="proxima" aria-live="polite">
+      <p class="pcarga">Buscando la próxima clase…</p>
+    </div>
+  </div>
+</section>
+
 <section class="sec suave" aria-labelledby="t-estudio">
   <div class="cont best">
     <div>
@@ -64,20 +77,7 @@
   <div class="cont">{{reformer}}</div>
 </section>
 
-<section class="sec papel" aria-labelledby="t-proxima">
-  <div class="cont dos centrado">
-    <header class="shead" data-reveal>
-      <h2 id="t-proxima">La próxima clase con lugar</h2>
-      <p>En las clases de barra eliges tu lugar en la sala. La reserva se confirma al momento.</p>
-      <a class="btn texto" href="reservar.html">Ver el horario de la semana</a>
-    </header>
-    <div class="proxima-tarjeta" id="proxima" aria-live="polite">
-      <p class="pcarga">Buscando la próxima clase…</p>
-    </div>
-  </div>
-</section>
-
-<section class="sec" aria-labelledby="t-planes">
+<section class="sec papel" aria-labelledby="t-planes">
   <div class="cont">
     <header class="shead" data-reveal>
       <h2 id="t-planes">Elige tu ritmo</h2>
@@ -105,28 +105,7 @@
   <div class="cont">{{instagram-fotos}}</div>
 </section>
 
-<section class="sec papel" aria-labelledby="t-equipo">
-  <div class="cont">
-    <header class="shead" data-reveal>
-      <h2 id="t-equipo">Nuestro equipo</h2>
-      <p>{{equipo-texto}}</p>
-    </header>
-    {{equipo-breve}}
-    <div class="acciones fin"><a class="btn texto" href="nosotras.html#equipo">Conoce al equipo</a></div>
-  </div>
-</section>
-
-<section class="sec" aria-labelledby="t-faq">
-  <div class="cont faq-lado">
-    <header class="shead" data-reveal>
-      <h2 id="t-faq">Antes de tu primera clase</h2>
-      <a class="btn texto" href="preguntas.html">Todas las preguntas</a>
-    </header>
-    {{preguntas}}
-  </div>
-</section>
-
-<section class="sec suave" aria-labelledby="t-ubic">
+<section class="sec papel" aria-labelledby="t-ubic">
   <div class="cont ubic">
     <div>
       <h2 id="t-ubic">Te esperamos en balé</h2>
@@ -140,7 +119,7 @@
     </div>
     <!-- El mapa solo se carga al tocarlo: al abrir la página no se pide nada a terceros -->
     <figure class="ubic-mapa" data-mapa="{{mapa-embed}}">
-      <button class="btn line" type="button" data-ver-mapa>Ver el mapa</button>
+      <button class="btn line" type="button" data-ver-mapa><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.7-6.5-11a6.5 6.5 0 0 1 13 0c0 5.3-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>Ver el mapa</button>
       <p class="nota-mapa">Se carga desde Google Maps al tocarlo.</p>
     </figure>
   </div>

@@ -36,6 +36,13 @@ function social(p){
   return (g?`<div class="acciones">${g}</div>`:"")+com;
 }
 function tarjeta(p){
+  // 1/12/2026: una actividad que ya pasó va a «Momentos» como recuerdo («Así fue · 24 de noviembre»), con la
+  // tarjeta de los momentos: sin la fecha grande, sin precio y sin «Reservar por WhatsApp».
+  if(p.tipo==="actividad"&&p.fecha<new Date().toISOString().slice(0,10)){
+    const [, m, d]=p.fecha.split("-").map(Number), f=(p.fotos||[])[0];
+    return `<li class="momento" id="p${p.id}">${f?`<figure><img src="${esc(fotoSrc(f))}" alt="${esc(f.alt||"")}" width="800" height="1000" loading="lazy" decoding="async"></figure>`:""}
+    <div class="mtexto"><span class="kick">Así fue · ${d} de ${MESES[m-1]}</span><h3>${esc(p.titulo)}</h3><div class="cuerpo-pub">${cuerpo(p.cuerpo)}</div>${social(p)}</div></li>`;
+  }
   // En una actividad, «Reservar por WhatsApp» es el botón principal (relleno); en lo demás, con borde
   const act=p.tipo==="actividad";
   const wa=p.mensaje?`<button class="btn${act?"":" line"} sm" type="button" data-wa="${esc(p.mensaje)}">${esc(p.boton||(act?"Reservar por WhatsApp":"Escribir por WhatsApp"))}</button>`:"";
@@ -48,7 +55,7 @@ function tarjeta(p){
     const una=(p.fotos||[]).length===1?p.fotos[0]:null;
     const foto1=una?`<figure class="afoto"><img src="${esc(fotoSrc(una))}" alt="${esc(una.alt||"")}" width="800" height="1000" loading="lazy" decoding="async"></figure>`:"";
     return `<li class="actividad${una?" una-foto":""}" id="p${p.id}"><p class="afecha" aria-hidden="true"><b>${d}</b><span>${MESES[m-1].slice(0,3)}</span></p>
-      <div class="atexto"><span class="kick">Próxima actividad</span>${solo}<h3>${esc(p.titulo)}</h3><p class="ameta">${esc(meta)}</p><div class="cuerpo-pub">${cuerpo(p.cuerpo)}</div>${una?"":fotos(p,"(min-width:768px) 200px, 40vw")}${wa?`<div class="acciones">${wa}</div>`:""}${social(p)}</div>${foto1}</li>`;
+      <div class="atexto">${solo}<h3>${esc(p.titulo)}</h3><p class="ameta">${esc(meta)}</p><div class="cuerpo-pub">${cuerpo(p.cuerpo)}</div>${una?"":fotos(p,"(min-width:768px) 200px, 40vw")}${wa?`<div class="acciones">${wa}</div>`:""}${social(p)}</div>${foto1}</li>`;
   }
   const f=(p.fotos||[])[0];
   return `<li class="momento" id="p${p.id}">${f?`<figure><img src="${esc(fotoSrc(f))}" alt="${esc(f.alt||"")}" width="800" height="1000" loading="lazy" decoding="async"></figure>`:""}
