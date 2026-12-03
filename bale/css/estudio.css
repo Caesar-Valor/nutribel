@@ -257,6 +257,9 @@ fieldset.checks legend{font-size:14px;font-weight:600;padding:0;margin-bottom:4p
 .msj-estim{font:600 15px/1.5 var(--b-sans);color:var(--b-ink);margin:4px 0}
 .msj-busca,.msj-sel{list-style:none;margin:6px 0;padding:0;display:grid;gap:4px}
 .msj-sel li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 10px;border-radius:12px;background:var(--cream)}
+.msj-igual{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:14px}
+.msj-igual h4{margin:0 0 4px;font:600 14.5px/1.4 var(--b-sans)}
+.msj-igual .msj-sel li{flex-wrap:wrap}
 .msj-hist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .msj-hist li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:14px}
 .msj-hist li small{display:block;color:var(--muted);margin-top:2px}

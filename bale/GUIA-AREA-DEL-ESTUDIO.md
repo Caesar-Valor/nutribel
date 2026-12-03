@@ -81,14 +81,15 @@ El lugar fijo se reserva solo cada semana mientras dure la membresía.
 
 Para invitar a un evento o avisar algo a varias clientas a la vez, por WhatsApp y por correo. Solo Marifer y Bri.
 
-1. **Redactar:** escribe el mensaje. Sale **exactamente** como lo escribas. Con **Insertar {nombre}**, a cada una le llega con su nombre. `*así*` sale en negrita y `_así_` en cursiva. Puedes poner una foto (JPG, PNG o WebP): se ajusta sola. Con foto, el texto puede tener hasta 1.000 letras. Elige WhatsApp, correo o los dos (con los dos, quien no tiene WhatsApp válido lo recibe solo por correo) y, si va por correo, el asunto.
+1. **Redactar:** escribe el mensaje. Sale **exactamente** como lo escribas. Con **Insertar {nombre}**, a cada una le llega con su nombre. `*así*` sale en negrita y `_así_` en cursiva (en el correo no se ven los asteriscos de la negrita; un asterisco suelto, como «*Aplican condiciones», se queda). Puedes poner una foto (JPG, PNG o WebP): se ajusta sola. Con foto, el texto puede tener hasta 1.000 letras. Elige WhatsApp, correo o los dos (con los dos, quien no tiene WhatsApp válido lo recibe solo por correo) y, si va por correo, el asunto.
 2. **Vista previa y prueba:** mira cómo se verá en WhatsApp y en el correo. **Enviarme una prueba** te llega a ti (la primera vez te pide tu WhatsApp de prueba) y al correo del estudio. Sin una prueba de ese mismo mensaje no se puede enviar; si cambias algo, otra prueba.
 3. **Destinatarias:** miembros activas, membresía vencida hace poco, todas las clientas o elegir a mano (se pueden combinar; nadie lo recibe dos veces). **Ver a quién le llega** muestra quién lo recibe por WhatsApp, quién solo por correo y quién queda fuera y por qué. Ojo con **Todas las clientas**: muchas personas que no esperan el mensaje aumentan el riesgo de que WhatsApp limite el número.
 4. **Envío:** ahora o un día y hora. La pantalla dice cuánto tarda. Sale **un WhatsApp cada 2 minutos más o menos**, solo de lunes a sábado de 9:00 am a 7:45 pm; lo que no alcance sigue solo al día siguiente. No se puede acelerar: así WhatsApp no limita el número.
 
 Mientras se envía: **Pausar**, **Reanudar** y **Cancelar lo pendiente** (lo que ya salió no se toca). Si **WhatsApp avisa de un límite**, el mensaje se pausa solo, sale una franja arriba del área y **solo César** lo reanuda. En **Mensajes enviados** está cada uno con quién lo mandó, a quién no le llegó y por qué, y la **lista de nombres para copiar**. Los números sin WhatsApp quedan marcados en la ficha: revísalos.
 
-- Una clienta recibe como mucho **un mensaje cada 7 días** (Marifer lo cambia en Ajustes → «Mensajes a varias clientas»).
+- Una clienta recibe como mucho **un mensaje cada 7 días** (Marifer lo cambia en Ajustes → «Mensajes a varias clientas»). En «Ver a quién le llega» sale con la fecha: «recibió otra campaña el 1/12».
+- **Enviar igual** (solo Marifer): si eliges a las clientas **a mano** (sin marcar ningún grupo), puedes marcar «Enviar igual» a las que recibieron otro mensaje hace poco, **como mucho 5 por mensaje** (por ejemplo, una gift card a una sola clienta). Lo demás no cambia: permiso de WhatsApp, horario y ritmo. Si hay alguna marcada, solo Marifer puede enviarlo. En Mensajes enviados queda a quiénes se les envió con «Enviar igual».
 - **No enviar promociones** (en la ficha): si una clienta pide no recibir más, márcalo. Sigue recibiendo sus recordatorios y avisos de reservas.
 
 ## Cobros

@@ -2144,6 +2144,10 @@ const msjDe = c=>({id:+c.id,texto:c.texto,asunto:c.asunto||"",foto:c.foto||null,
   dias_vencida:c.dias_vencida||60,ids:(c.ids||[]).map(Number),probada:!!c.probada});
 // *negrita* y _cursiva_ como en WhatsApp (sobre el texto ya escapado)
 const fmtWa = t=>esc(t||"").replace(/\*([^*\n]+)\*/g,"<b>$1</b>").replace(/(^|[\s(¡¿>])_([^_\n]+)_(?=$|[\s.,;:!?)<])/gm,"$1<i>$2</i>").replace(/\n/g,"<br>");
+// El correo (§73): *así* y **así** (también en dos líneas o con un enlace) en negrita y sin asteriscos; los sueltos se quedan
+const NEGRITA_CO=/(^|[\s(¡¿"'«])(\*\*|\*)(?=[^\s*])([^*]*?[^\s*])\2(?=$|[\s.,;:!?)"'»])/g;
+const fmtCorreo = t=>esc(String(t||"").replace(/[\u0001\u0002]/g,"").replace(NEGRITA_CO,(_,a,_m,x)=>`${a}\u0001${x}\u0002`))
+  .replace(/(^|[\s(¡¿>\u0001])_([^_\n]+)_(?=$|[\s.,;:!?)<\u0002])/gm,"$1<i>$2</i>").replace(/\n/g,"<br>").replace(/\u0001/g,"<b>").replace(/\u0002/g,"</b>");
 const fmtTel = t=>{ const d=String(t||"").replace(/\D/g,"").slice(-10); return d.length===10?`${d.slice(0,3)}-${d.slice(3,6)}-${d.slice(6)}`:String(t||""); };
 const msjConteo = (c,canal,est)=>((c.conteos||{})[canal]||{})[est]||0;
 function partesLV(ts){
@@ -2225,7 +2229,7 @@ function msjPaso1(){
   const m=MSJ, max=m.foto?1000:4000;
   return `<form class="form msj-form" id="msjF1" novalidate>
     <label class="fld">Mensaje<textarea name="texto" rows="9" maxlength="${max}" aria-describedby="msjCnt">${esc(m.texto)}</textarea></label>
-    <p class="privacy" id="msjCnt"><span id="msjCntN">${m.texto.length} de ${max} letras</span>${m.foto?" (con foto, WhatsApp no deja más)":""}. Sale exactamente como lo escribas: <code>*así*</code> sale en negrita y <code>_así_</code> en cursiva.</p>
+    <p class="privacy" id="msjCnt"><span id="msjCntN">${m.texto.length} de ${max} letras</span>${m.foto?" (con foto, WhatsApp no deja más)":""}. Sale exactamente como lo escribas: <code>*así*</code> sale en negrita y <code>_así_</code> en cursiva. En el correo no se ven los asteriscos de la negrita.</p>
     <div class="eacc"><button class="bbtn line sm" type="button" data-msj-nombre>Insertar {nombre}</button></div>
     <p class="privacy"><code>{nombre}</code> se cambia por el nombre de cada clienta. Si no lo pones, no se agrega nada.</p>
     <fieldset class="opts"><legend>Foto (opcional)</legend>
@@ -2246,7 +2250,7 @@ function msjPaso2(){
   return `<p class="privacy">Así lo verá una clienta llamada ${MSJ_EJEMPLO}.</p>
     ${wa?`<h3>WhatsApp</h3><div class="wa-chat"><div class="wa-burbuja">${m.foto?`<img src="${esc(m.foto)}" alt="Foto del mensaje">`:""}<p>${fmtWa(txt)}</p><span class="wa-hora">${esc(h12(nowLV().hora))}</span></div></div>`:""}
     ${co?`<h3>Correo</h3><div class="co-prev"><p class="co-asunto"><b>Asunto:</b> ${esc(m.asunto.split("{nombre}").join(MSJ_EJEMPLO))}</p>
-      <div class="co-cuerpo">${m.foto?`<img src="${esc(m.foto)}" alt="Foto del mensaje">`:""}${txt.split(/\n{2,}/).map(p=>`<p>${fmtWa(p)}</p>`).join("")}</div></div>`:""}
+      <div class="co-cuerpo">${m.foto?`<img src="${esc(m.foto)}" alt="Foto del mensaje">`:""}${txt.split(/\n{2,}/).map(p=>`<p>${fmtCorreo(p)}</p>`).join("")}</div></div>`:""}
     <h3>Prueba</h3>
     ${wa?(tel?`<p class="privacy">La prueba por WhatsApp va a tu número de prueba, ${esc(fmtTel(tel))}. <button class="linkbtn" type="button" data-msj-tel>Cambiarlo</button></p>`
       :`<form class="form" id="msjTel" novalidate><label class="fld">Tu WhatsApp de prueba<input name="tel" inputmode="tel" autocomplete="tel" placeholder="809 000 0000"></label>
@@ -2302,8 +2306,26 @@ function pintarResumen(r){
     ${s.solo_correo.length?`<details><summary>Solo correo (${s.solo_correo.length})</summary><p>${lista(s.solo_correo)}</p></details>`:""}
     ${s.fuera.length?`<details open><summary>Quedan fuera (${s.fuera.length})</summary><p>${lista(s.fuera)}</p></details>`:""}
     <p class="privacy">Una clienta recibe como mucho un mensaje de estos cada ${r.cada_dias} días.</p>
+    ${msjRecientes(r)}
     ${r.otra_activa?`<p class="aviso-cargo">Ya hay un mensaje enviándose: este se podrá enviar cuando termine o canceles lo pendiente.</p>`:""}
     <div class="eacc"><button class="bbtn solid sm" type="button" data-msj-paso="4"${s.n_personas&&!r.otra_activa?"":" disabled"}>Seguir</button></div>`;
+}
+// §73: quien recibió otra campaña hace poco. Con «Elegir a mano» (y nada más), la dueña puede marcar «Enviar igual».
+const diaMes = f=>{ const p=String(f||"").split("-"); return p.length===3?`${+p[2]}/${+p[1]}`:""; };
+function msjRecientes(r){
+  const rec=(r.resumen&&r.resumen.recientes)||[], ig=r.enviar_igual||{};
+  if(!rec.length) return "";
+  const max=ig.max||5, n=rec.filter(x=>x.enviar_igual).length;
+  const nota=ig.puede?`Si quieres que le llegue igual, marca «Enviar igual» (como mucho ${max} por mensaje). Lo demás no cambia: permiso de WhatsApp, horario y ritmo de envío.`
+    :ig.solo_manual?"Solo la dueña puede enviarle igual.":"«Enviar igual» solo se puede cuando eliges a las clientas a mano, sin grupos.";
+  return `<div class="msj-igual"><h4>Recibieron otro mensaje hace poco (${rec.length})</h4>
+    <p class="privacy">${esc(nota)}</p>
+    <ul class="msj-sel">${rec.map(x=>{
+      const det=`recibió otra campaña el ${diaMes(x.reciente_el)}${x.enviar_igual&&!x.recibe&&x.motivo?`; no le llega: ${x.motivo}`:""}`;
+      return `<li><span>${esc(x.nombre)} <small>(${esc(det)})</small></span>${ig.puede
+        ?`<label class="check"><input type="checkbox" data-msj-igual="${+x.id}"${x.enviar_igual?" checked":n>=max?" disabled":""}> Enviar igual</label>`
+        :x.enviar_igual?"<small>Enviar igual</small>":""}</li>`; }).join("")}</ul>
+    ${ig.puede?`<p class="privacy" aria-live="polite">${n} de ${max} con «Enviar igual».</p>`:""}</div>`;
 }
 function msjPaso4(){
   const r=MSJ_RES;
@@ -2325,7 +2347,7 @@ function pintarHistorial(){
     (c.canales||[]).includes("correo")?`${msjConteo(c,"correo","enviada")} de ${c.total_correo??msjConteo(c,"correo","enviada")} correos`:""].filter(Boolean).join(" · ");
   $("#msjHistorial").innerHTML=`<h2>Mensajes enviados</h2>${h.length?`<ul class="msj-hist">${h.map(c=>`<li><div>
       <b>${esc(fechaMsj(c.enviada_en||c.creada))}</b> · ${esc(MSJ_ESTADO[c.estado]||c.estado)}${c.enviada_por?` · ${esc(c.enviada_por)}`:""}
-      <small>${esc(res(c))}</small><span class="msj-extracto">${esc(c.texto.replace(/\s+/g," ").slice(0,90))}${c.texto.length>90?"…":""}</span></div>
+      <small>${esc(res(c))}${c.n_enviar_igual?` · ${c.n_enviar_igual} con «Enviar igual»`:""}</small><span class="msj-extracto">${esc(c.texto.replace(/\s+/g," ").slice(0,90))}${c.texto.length>90?"…":""}</span></div>
       <button class="bbtn line sm" type="button" data-msj-ver="${c.id}">Ver</button></li>`).join("")}</ul>`:`<p class="note">Todavía no hay mensajes enviados.</p>`}`;
 }
 async function verMensaje(id){
@@ -2341,6 +2363,7 @@ async function verMensaje(id){
     <ul class="msj-conteo">${linea("whatsapp","WhatsApp")}${linea("correo","Correo")}</ul>
     ${r.fallidas.length?`<h3>No les llegó (${r.fallidas.length})</h3><ul class="lista">${r.fallidas.map(f=>`<li>${esc(f.nombre||"—")} · ${f.canal==="whatsapp"?"WhatsApp":"correo"}: ${esc(f.motivo)}</li>`).join("")}</ul>`:""}
     ${r.sin_whatsapp.length?`<p class="aviso-cargo">Números sin WhatsApp (ya quedaron marcados en su ficha; revísalos): ${esc(r.sin_whatsapp.join(", "))}</p>`:""}
+    ${(r.enviar_igual||[]).length?`<p class="privacy">Enviado con «Enviar igual»${c.igual_por?` (lo marcó ${esc(c.igual_por)})`:""} a: ${esc(r.enviar_igual.join(", "))}.</p>`:""}
     <h3>Lo recibieron (${r.recibieron.length})</h3>
     <label class="fld">Nombres, uno por línea<textarea class="msj-copia" readonly rows="8">${esc(r.recibieron.join("\n"))}</textarea></label>
     <div class="eacc"><button class="bbtn line sm" type="button" data-copiar-lista>Copiar la lista</button></div>`, accion:()=>true});
@@ -2387,7 +2410,9 @@ async function enviarMsj(f){
   const d=await hacer("estudio_campana_destinatarias",{p_id:MSJ.id,p_cuando:cuando}); if(!d) return;
   const s=d.resumen, n=s.n_personas;
   const txt=`Vas a enviar a ${n} ${n===1?"clienta":"clientas"} (${s.n_whatsapp} por WhatsApp${MSJ.canales.includes("correo")?` y ${s.n_correo} por correo`:""}). ¿Enviar?`;
-  const ok=await pedir({titulo:"Confirmar el envío", ok:"Enviar", html:`<p><b>${esc(txt)}</b></p><p>${esc(estimacionTxt(d.estimacion))}</p>${d.aviso_todas?avisoTodas:""}`,
+  const igual=(s.recientes||[]).filter(x=>x.enviar_igual&&x.recibe).map(x=>x.nombre);
+  const ok=await pedir({titulo:"Confirmar el envío", ok:"Enviar", html:`<p><b>${esc(txt)}</b></p><p>${esc(estimacionTxt(d.estimacion))}</p>${d.aviso_todas?avisoTodas:""}
+    ${igual.length?`<p class="aviso-cargo">Con «Enviar igual» (recibieron otro mensaje hace poco): ${esc(igual.join(", "))}.</p>`:""}`,
     accion:async()=>{ const r=await hacer("estudio_campana_enviar",{p_id:MSJ.id,p_cuando:cuando},{dlg:true}); if(!r) return null; if(r.ok===false) return r.mensaje; return true; }});
   if(!ok) return;
   listo(cuando?"Mensaje programado":"Mensaje en camino");
@@ -2456,6 +2481,17 @@ function eventosMensajes(){
     if(t.dataset.msjElegir){ const id=+t.dataset.msjElegir;
       if(t.checked){ if(!MSJ.ids.includes(id)) MSJ.ids.push(id); MSJ_SEL.set(id,t.dataset.nombre); } else MSJ.ids=MSJ.ids.filter(x=>x!==id);
       pintarSeleccion(); }
+    if(t.dataset.msjIgual){
+      const ids=[...document.querySelectorAll("#msjResumen [data-msj-igual]:checked")].map(x=>+x.dataset.msjIgual);
+      const max=(MSJ_RES&&MSJ_RES.enviar_igual&&MSJ_RES.enviar_igual.max)||5;
+      if(ids.length>max){ t.checked=false; aviso(`Como mucho ${max} clientas con «Enviar igual» por mensaje.`,"mal"); return; }
+      document.querySelectorAll("#msjResumen [data-msj-igual]").forEach(x=>{ x.disabled=true; });
+      const ok=await hacer("estudio_campana_enviar_igual",{p_id:MSJ.id,p_ids:ids});
+      const r=await hacer("estudio_campana_destinatarias",{p_id:MSJ.id});
+      if(r){ MSJ_RES=r; pintarResumen(r); }
+      if(ok) listo(t.checked?"Le llegará igual":"Quitado «Enviar igual»");
+      return;
+    }
     if(t.matches("#msjF3 input")) $("#msjResumen").innerHTML="";
     if(t.matches("#msjF4 input")){
       const f=$("#msjF4"); f.querySelector("[data-luego]").hidden=cuandoEs(f)!=="luego";
