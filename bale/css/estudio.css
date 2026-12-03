@@ -296,3 +296,11 @@ fieldset.checks legend{font-size:14px;font-weight:600;padding:0;margin-bottom:4p
 .tel-pais{display:grid;grid-template-columns:minmax(0,11rem) minmax(0,1fr);gap:0 10px;align-items:end}
 .tel-pais .tel-queda{grid-column:1/-1;margin-top:4px}
 @media (max-width:380px){.tel-pais{grid-template-columns:1fr;gap:12px 0}}
+
+/* §75: Ocupación (rol «redes»): solo números */
+.ocu-cab{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin:4px 0 6px}
+.ocu-cab .privacy{margin:0;flex:1 1 220px}
+.ocu-hora{margin:0 0 4px;font-size:13px;color:var(--muted)}
+.vcls.ocu{grid-template-columns:64px 1fr auto}
+.vcls.ocu .c small{display:block;font-weight:500}
+.vcls.ocu.pasada{opacity:.6}

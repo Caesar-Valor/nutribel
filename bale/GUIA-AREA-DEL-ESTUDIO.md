@@ -206,6 +206,12 @@ Cuando las dos la tengan, Marifer puede encender **Ajustes → Seguridad → Exi
 
 ![Activar](../referencia/capturas-sistema/noviembre/19-estudio-2fa-390.png) ![Código al entrar](../referencia/capturas-sistema/noviembre/20-estudio-codigo-390.png)
 
+## Ocupación (la cuenta de redes)
+
+La cuenta de quien maneja las redes (rol «Redes») solo ve una pantalla: **Ocupación**. Ahí sale cada clase de hoy y de los próximos 7 días con la hora, la clase, la instructora y cuántas hay reservadas de cuántos lugares («6/16 reservadas · 10 libres» o «Llena»). Las que dicen «No está en la web» no se publican. No ve nombres, teléfonos, correos ni pagos, y no puede cambiar nada. «Actualizar» trae los números de ese momento.
+
+Se da en Ajustes → Personal → Rol «Redes (solo ve la ocupación)», o con `npm run dar-acceso -- <correo> redes "<Nombre>"`.
+
 ## Uso del plan gratis
 
 En **Avisos**, Marifer ve cuánto se usa del plan gratis: la base de datos (500 MB), las fotos de comprobantes (1 GB) y los correos del día (unos 500). Si algo pasa del 80 %, sale en rojo: avísale a César.

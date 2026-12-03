@@ -14,12 +14,12 @@
 <link rel="preload" href="fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/base.css?v=3c66c5f9">
 <link rel="stylesheet" href="css/bale.css?v=c9ee09e6">
-<link rel="stylesheet" href="css/estudio.css?v=1ef0b530">
+<link rel="stylesheet" href="css/estudio.css?v=3fe0de66">
 <script src="js/vendor/supabase.js?v=bb37eb70" defer></script>
 <script src="js/core.js?v=75e2696e" defer></script>
 <script src="js/calendario.js?v=eee2f388" defer></script>
 <script src="js/hojas.js?v=b96436bb" defer></script>
-<script src="js/estudio.js?v=52d47ee8" defer></script>
+<script src="js/estudio.js?v=008630f2" defer></script>
 </head>
 <body data-page="bale-estudio">
 <header class="btop">
@@ -63,6 +63,15 @@
   <section id="app" hidden>
     <div class="alerta-campana" id="alertaCampana" role="alert" hidden></div>
     <div class="tabs" role="tablist" aria-label="Área del estudio" id="tabs"></div>
+
+    <section role="tabpanel" id="p-ocupacion" aria-labelledby="t-ocupacion" hidden>
+      <div class="ocu-cab">
+        <p class="privacy">Cuántas personas hay reservadas en cada clase de hoy y de los próximos 7 días. Las que dicen «No está en la web» no se publican.</p>
+        <button class="bbtn line sm" type="button" id="ocuAct">Actualizar</button>
+      </div>
+      <p class="ocu-hora" id="ocuHora" aria-live="polite"></p>
+      <ol class="vlist" id="ocuList"></ol>
+    </section>
 
     <section role="tabpanel" id="p-clases" aria-labelledby="t-clases" hidden>
       <div class="ebox sinres-aviso" id="cSinRes" hidden></div>

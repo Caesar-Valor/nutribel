@@ -44,6 +44,9 @@ const finDeMes = s=>{ const d=fromIso(s); d.setMonth(d.getMonth()+1); d.setDate(
 const dinero = n=>n==null||n===""?"":NB.money(+n);
 const esAdmin = ()=>YO&&(YO.rol==="duena"||YO.rol==="asistente");
 const esDuena = ()=>YO&&YO.rol==="duena";
+// §75: quien maneja las redes solo ve «Ocupación» (números, sin nombres)
+const esRedes = ()=>YO&&YO.rol==="redes";
+const ROLES = {duena:"Dueña",asistente:"Asistente",instructora:"Instructora",redes:"Redes"};
 // El administrador (César, bale.personal.admin): prueba los avisos y reanuda el WhatsApp en pausa (§57)
 const esAdministrador = ()=>!!(YO&&YO.admin);
 
@@ -219,10 +222,12 @@ async function entrarApp(){
     aviso("No hay conexión con la base de datos. Inténtalo de nuevo en unos minutos.","mal"); mostrarEntrar(); return;
   }
   YO=yo; aviso("");
-  CAT=await hacer("estudio_catalogos")||{planes:[],horario:[],instructoras:[],tipos:[],sala:{filas:2,por_fila:8}};
+  // §75: «redes» solo tiene la ocupación (no pide los catálogos: cualquier otra función le daría «sin permiso»)
+  const vacio={planes:[],horario:[],instructoras:[],tipos:[],sala:{filas:2,por_fila:8}};
+  CAT=esRedes()?vacio:(await hacer("estudio_catalogos")||vacio);
   $("#entrar").hidden=true; $("#app").hidden=false; $("#salir").hidden=false; $("#cambiarClave").hidden=false;
-  $("#seguridad").hidden=YO.rol==="instructora";
-  const q=$("#quien"); q.hidden=false; q.textContent=`${YO.nombre} · ${{duena:"Dueña",asistente:"Asistente",instructora:"Instructora"}[YO.rol]||""}`;
+  $("#seguridad").hidden=YO.rol==="instructora"||esRedes();
+  const q=$("#quien"); q.hidden=false; q.textContent=`${YO.nombre} · ${ROLES[YO.rol]||""}`;
   montarTabs();
   pintarAlerta(null);   // §67: si WhatsApp pausó un mensaje, la franja sale en cualquier pestaña
 }
@@ -321,7 +326,7 @@ let TAB="";
 function montarTabs(){
   // 13/11/2026: «Reseñas» (solo la dueña) y «Ballet niñas» (la dueña y la instructora asignada), si están encendidas
   // 15/11/2026: «Asistencia» para todos (la instructora ve solo sus clases; DECISIONES §55)
-  const t=YO.rol==="instructora" ? [["clases","Mis clases"],["asistencia","Asistencia"]].concat(YO.ninas?[["ninas","Ballet niñas"]]:[])
+  const t=esRedes() ? [["ocupacion","Ocupación"]] : YO.rol==="instructora" ? [["clases","Mis clases"],["asistencia","Asistencia"]].concat(YO.ninas?[["ninas","Ballet niñas"]]:[])
     : [["clases","Clases"],["asistencia","Asistencia"],["clientas","Clientas"],["cobros","Cobros"],["pagos","Pagos"],["avisos","Avisos"]].concat(YO.mensajes?[["mensajes","Mensajes"]]:[]).concat(conComunidad()?[["comunidad","Comunidad"]]:[])
       .concat(YO.foro?[["foro","Conversación"]]:[]).concat(YO.resenas?[["resenas","Reseñas"]]:[]).concat(YO.ninas?[["ninas","Ballet niñas"]]:[])
       .concat(esDuena()?[["ingresos","Ingresos"],["ajustes","Ajustes"],["exportar","Exportar"]]:[]);
@@ -336,7 +341,7 @@ function montarTabs(){
   abrirTab(t[0][0]);
 }
 // Contador de Cobros: enlaces de tarjeta por enviar + transferencias por confirmar
-const PANELES = ["clases","asistencia","clientas","cobros","pagos","avisos","mensajes","comunidad","foro","resenas","ninas","ingresos","ajustes","exportar"];
+const PANELES = ["ocupacion","clases","asistencia","clientas","cobros","pagos","avisos","mensajes","comunidad","foro","resenas","ninas","ingresos","ajustes","exportar"];
 let CNT={enlaces:0,transf:0};
 function pintarContador(){
   const b=$("#cntEnlaces"); if(!b) return;
@@ -380,8 +385,29 @@ function abrirTab(id){
   document.querySelectorAll('#tabs [role="tab"]').forEach(b=>{ const on=b.id==="t-"+id; b.setAttribute("aria-selected",on); b.tabIndex=on?0:-1; });
   verTabActiva();
   PANELES.forEach(x=>{ $("#p-"+x).hidden=x!==id; });
-  ({clases:()=>{ cargarSemana(); cargarSinReserva(); }, asistencia:cargarAsistencia, clientas:abrirClientas, cobros:cargarCobros, pagos:abrirPagos, avisos:cargarAvisos, mensajes:cargarMensajes, comunidad:cargarComunidad, foro:cargarForo, resenas:cargarResenas, ninas:cargarNinas, ingresos:cargarIngresos, ajustes:cargarAjustes, exportar:()=>{}})[id]();
-  if(id!=="cobros"&&YO&&YO.rol!=="instructora"){ contarEnlaces(); contarTransf(); }
+  ({ocupacion:cargarOcupacion, clases:()=>{ cargarSemana(); cargarSinReserva(); }, asistencia:cargarAsistencia, clientas:abrirClientas, cobros:cargarCobros, pagos:abrirPagos, avisos:cargarAvisos, mensajes:cargarMensajes, comunidad:cargarComunidad, foro:cargarForo, resenas:cargarResenas, ninas:cargarNinas, ingresos:cargarIngresos, ajustes:cargarAjustes, exportar:()=>{}})[id]();
+  if(id!=="cobros"&&esAdmin()){ contarEnlaces(); contarTransf(); }
+}
+
+/* =========================================================
+   OCUPACIÓN (§75: rol «redes»; solo números, nada que cambiar)
+   ========================================================= */
+async function cargarOcupacion(){
+  const box=$("#ocuList");
+  const r=await hacer("estudio_ocupacion"); if(!r) return;
+  const ahora=nowLV().fecha;
+  let dia="";
+  box.innerHTML=(r.sesiones||[]).map(s=>{
+    const head=s.fecha!==dia?`<li class="vday">${esc(fmtDay(s.fecha))}${s.fecha===ahora?" · hoy":""}</li>`:""; dia=s.fecha;
+    let c, cls="";
+    if(s.estado==="cancelada"){ c="Cancelada"; cls="full"; }
+    else if(s.modo==="inscripcion") c="Por inscripción";
+    else { const libres=Math.max(0,(+s.cupo||0)-(+s.reservadas||0)); c=`${s.reservadas}/${s.cupo} reservadas<small>${libres?`${libres} ${libres===1?"libre":"libres"}`:"Llena"}</small>`; if(!libres) cls="full"; }
+    const notas=[s.instructora, s.en_web?"":"No está en la web", s.pasada?"Ya pasó":""].filter(Boolean).map(esc).join(" · ");
+    return head+`<li><div class="vcls ocu${s.pasada?" pasada":""}"><span class="t">${esc(h12(s.inicio))}</span>
+      <span class="n">${esc(s.clase)}<small>${notas}</small></span><span class="c ${cls}">${c}</span></div></li>`;
+  }).join("")||`<li class="empty-state">No hay clases en estos días.</li>`;
+  $("#ocuHora").textContent=`Actualizado a las ${h12(nowLV().hora)}.`;
 }
 
 /* =========================================================
@@ -1833,7 +1859,7 @@ async function cargarAjustes(){
       ${(CAT.planes||[]).map(p=>`<label class="prow"><span>${esc(p.nombre)}<small>${esc(p.detalle||"")}</small></span><input type="number" min="0" step="50" inputmode="numeric" data-plan="${esc(p.id)}" data-antes="${esc(p.precio)}" value="${esc(p.precio)}" aria-label="Precio de ${esc(p.nombre)} ${esc(p.detalle||"")}"></label>`).join("")}
       <div class="eacc"><button class="bbtn solid sm" type="submit">Guardar precios</button></div></form>`+
     `<div class="ebox"><h2>Personal</h2><p class="privacy">Primero César crea la cuenta en Supabase (Authentication → Users). Después aquí le das acceso con el mismo correo.</p>
-      <ul class="lista">${(per.personal||[]).map(x=>`<li><span><b>${esc(x.nombre)}</b> · ${esc({duena:"Dueña",asistente:"Asistente",instructora:"Instructora"}[x.rol])}${x.activo?"":" · sin acceso"}<small>${esc(x.correo)}</small></span>
+      <ul class="lista">${(per.personal||[]).map(x=>`<li><span><b>${esc(x.nombre)}</b> · ${esc(ROLES[x.rol])}${x.activo?"":" · sin acceso"}<small>${esc(x.correo)}</small></span>
         <button class="linkbtn" type="button" data-per="${esc(x.correo)}">Cambiar</button></li>`).join("")}</ul>
       <div class="eacc"><button class="bbtn line sm" type="button" data-per="">Dar acceso</button></div></div>`;
   const fp=$('[data-aj="plantilla"]'); plantillaSel(fp);
@@ -1983,7 +2009,7 @@ async function editarPersonal(correo){
   const ok=await pedir({titulo:p?`Acceso de ${p.nombre}`:"Dar acceso", ok:"Guardar",
     html:`<label class="fld">Correo de su cuenta<input name="correo" type="email" value="${esc(p?p.correo:"")}" ${p?"readonly":""}></label>
       <label class="fld">Nombre<input name="nombre" value="${esc(p?p.nombre:"")}"></label>
-      <div class="two"><label class="fld">Rol<select name="rol">${opt("asistente","Asistente",p&&p.rol==="asistente")}${opt("instructora","Instructora",p&&p.rol==="instructora")}${opt("duena","Dueña",p&&p.rol==="duena")}</select></label>
+      <div class="two"><label class="fld">Rol<select name="rol">${opt("asistente","Asistente",p&&p.rol==="asistente")}${opt("instructora","Instructora",p&&p.rol==="instructora")}${opt("duena","Dueña",p&&p.rol==="duena")}${opt("redes","Redes (solo ve la ocupación)",p&&p.rol==="redes")}</select></label>
       <label class="fld">Instructora (si es instructora)<select name="inst">${opt("","—")}${CAT.instructoras.map(i=>opt(i.id,i.nombre,p&&p.instructora_id===i.id)).join("")}</select></label></div>
       <label class="check"><input type="checkbox" name="activo" ${!p||p.activo?"checked":""}> Tiene acceso</label>`,
     accion:async f=>{
@@ -2548,6 +2574,7 @@ function eventos(){
     const tabs=[...document.querySelectorAll('#tabs [role="tab"]')], i=tabs.findIndex(t=>t.getAttribute("aria-selected")==="true"), n=tabs[(i+d+tabs.length)%tabs.length];
     abrirTab(n.id.slice(2)); n.focus({preventScroll:true}); verTabActiva(); });
   // Clases
+  $("#ocuAct").addEventListener("click",cargarOcupacion);
   $("#cPrev").addEventListener("click",()=>{ cWeek--; cSel=null; cargarSemana(); });
   $("#cNext").addEventListener("click",()=>{ cWeek++; cSel=null; cargarSemana(); });
   $("#cInst").addEventListener("change",()=>{ cSel=null; pintarSemana(); const s=SEM.find(filtroInst); cSel=s?s.id:null; pintarSemana(); if(cSel) cargarClase(cSel); else $("#cDet").innerHTML=""; });
